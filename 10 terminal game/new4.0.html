@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Digital City // 3D Cartoon City — 10-Terminal Mission Hub</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            chakra: ['"Chakra Petch"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            neonCyan: '#00F0FF',
+            tacticalDark: 'rgba(10, 17, 29, 0.86)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      margin: 0; padding: 0; background: #050a14;
+      font-family: 'Chakra Petch', sans-serif;
+      overflow: hidden; user-select: none; -webkit-user-select: none;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    }
+    .game-viewport {
+      position: relative; width: min(100vw, 133.33vh); height: min(100vh, 75vw);
+      max-width: 1360px; max-height: 1020px; background: #0b1628; overflow: hidden;
+      box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(0, 240, 255, 0.28);
+      border-radius: 10px;
+    }
+    .vignette-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background: radial-gradient(circle at center, transparent 58%, rgba(6, 14, 28, 0.26) 88%, rgba(4, 10, 20, 0.58) 100%);
+    }
+    .tactical-glass {
+      background: linear-gradient(135deg, rgba(11, 20, 34, 0.90) 0%, rgba(7, 13, 24, 0.84) 100%);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .dot-grid-bg {
+      background-color: #070e1c;
+      background-image: radial-gradient(rgba(0, 240, 255, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .dot-grid-emerald {
+      background-color: #071316;
+      background-image: radial-gradient(rgba(16, 185, 129, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .arena-focus-backdrop {
+      background: radial-gradient(ellipse 80% 72% at 50% 48%, rgba(7, 14, 26, 0.80) 0%, rgba(4, 9, 18, 0.93) 65%, rgba(2, 5, 12, 0.98) 100%);
+      backdrop-filter: blur(20px) saturate(120%); -webkit-backdrop-filter: blur(20px) saturate(120%);
+    }
+    .title-sticker {
+      color: #0f172a;
+      -webkit-text-stroke: 6px #ffffff;
+      paint-order: stroke fill;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+    }
+    .pulse-beacon { animation: beaconGlow 1.9s infinite ease-in-out; }
+    @keyframes beaconGlow { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .radar-sweep { animation: radarScan 3s linear infinite; }
+    @keyframes radarScan { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .play-ring { animation: playRingPulse 1.9s cubic-bezier(0.24, 0, 0.38, 1) infinite; }
+    @keyframes playRingPulse { 0% { transform: scale(0.92); opacity: 0.95; } 75%, 100% { transform: scale(1.36); opacity: 0; } }
+    .laser-line { animation: laserScan 1.15s ease-in-out infinite; }
+    @keyframes laserScan { 0%, 100% { top: 0%; opacity: 0.9; } 50% { top: 96%; opacity: 1; } }
+    @keyframes shackleUnlock { 0% { transform: translateY(0) rotate(0deg); } 45% { transform: translateY(-14px) rotate(0deg); } 100% { transform: translateY(-18px) rotate(-28deg); } }
+    .shackle-unlocked { transform-origin: 135px 98px; animation: shackleUnlock 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes lockPop { 0% { transform: scale(0.96); } 55% { transform: scale(1.06); } 100% { transform: scale(1); } }
+    .lock-pop-anim { animation: lockPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes shakeErr { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    .shake-err { animation: shakeErr 0.35s ease-in-out; }
+    @keyframes toastSlide { 0% { opacity: 0; transform: translate(-50%, -14px); } 100% { opacity: 1; transform: translate(-50%, 0); } }
+    .toast-anim { animation: toastSlide 0.35s ease-out forwards; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: rgba(8, 14, 23, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.28); border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo } = React;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        let rand = Math.random();
+        if (window.crypto && window.crypto.getRandomValues) {
+          const buf = new Uint32Array(1);
+          window.crypto.getRandomValues(buf);
+          rand = buf[0] / (0xffffffff + 1);
+        }
+        const j = Math.floor(rand * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const TERMINALS = [
+      { id: 1, code: "T-01", title: "The AI Prompt Relay", subtitle: "Precision Prompt Engineering", zone: "Central Avenue North", color: "#00E5FF", duration: 300, countUp: true, pos: [0, -10.5], brief: "Analyze 5 randomized realistic scenes. Select accurate visual clues while ignoring fumble distractors to reach 90%+ match within 5:00." },
+      { id: 2, code: "T-02", title: "Digital Escape Room", subtitle: "3-Door Cyber Security Puzzle", zone: "East Glass Plaza", color: "#10B981", duration: 290, countUp: true, pos: [8.5, -8.0], brief: "Unlock 3 security doors before 04:50: crack the inbox password, drag the safe protocol and domain to the website bar, and decode the vault cipher." },
+      { id: 3, code: "T-03", title: "The Fact-Checker Derby", subtitle: "Viral Media Forensics", zone: "Skyline Intersection", color: "#F59E0B", duration: 90, countUp: false, pos: [12.5, 0.5], brief: "Inspect 5 viral posts using Reverse Image Search, Metadata Clues, and Publisher Verifier to classify REAL or FAKE." },
+      { id: 4, code: "T-04", title: "Fix the Broken App", subtitle: "UX Design Sprint", zone: "Tech Promenade", color: "#A855F7", duration: 180, countUp: false, pos: [9.5, 9.2], brief: "Remove clutter, apply accessible contrast, add tabs, and pin the Pay button so the user bot checks out in 3 taps or fewer." },
+      { id: 5, code: "T-05", title: "The Digital Detective", subtitle: "Data Mystery Investigation", zone: "South Boulevard", color: "#38BDF8", duration: 180, countUp: false, pos: [2.0, 12.2], brief: "Filter campus snack data, plot the bar chart to uncover the Tuesday/Friday schedule pattern, and submit your verdict." },
+      { id: 6, code: "T-06", title: "Spot the Imposter Bot", subtitle: "Social Engineering Defense", zone: "Metro Crosswalk", color: "#F43F5E", duration: 120, countUp: false, pos: [-6.5, 11.0], brief: "Resist fake urgency and OTP traps in DM chat, unlock the Safety Dossier directory, and block the imposter." },
+      { id: 7, code: "T-07", title: "Doomscroll: Escape the Loop", subtitle: "Attention Endless Runner", zone: "West Park Terrace", color: "#E879F9", duration: 90, countUp: false, pos: [-12.2, 5.2], brief: "Switch across 3 lanes (A/D or Tap) to dodge dopamine traps and collect Wellness Shields while keeping Focus above 0%." },
+      { id: 8, code: "T-08", title: "Troll Neutralizer", subtitle: "Fast-Tap Chat Defense", zone: "Civic Square West", color: "#FB923C", duration: 90, countUp: false, pos: [-12.5, -3.5], brief: "Keep Room Harmony above 50%. Never Argue (doubles trolls); ignore minor bait and Report toxic links." },
+      { id: 9, code: "T-09", title: "Echo Chamber", subtitle: "The Filter Bubble Puzzle", zone: "Innovation Corner", color: "#F97316", duration: 120, countUp: false, pos: [-8.0, -10.0], brief: "Activate the Bridge Tool to cross algorithmic walls, connect 3 diverse external sources, and pop the filter bubble." },
+      { id: 10, code: "T-10", title: "Vibe Defense: Live Guardian", subtitle: "Live Stream Moderation", zone: "City Core Rotunda", color: "#14B8A6", duration: 120, countUp: false, pos: [0, 1.5], brief: "Protect the broadcast using [Pin Official Link], [Time Out], and [Automod Filter] without muting friendly fans." }
+    ];
+
+    function getCompassInfo(yawRad) {
+      const deg = Math.round(((yawRad * 180) / Math.PI % 360 + 360) % 360);
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      return { deg: String(deg).padStart(3, "0"), dir: dirs[Math.round(deg / 45) % 8] };
+    }
+
+    // =========================================================================
+    // 1. 3D CITY TERMINAL BUILDER & ENGINE
+    // =========================================================================
+    function createCityTerminalMesh(termData) {
+      const grp = new THREE.Group();
+      const themeCol = new THREE.Color(termData.color);
+      const whiteBodyMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.22, metalness: 0.15 });
+      const metalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.85 });
+      const glowMat = new THREE.MeshStandardMaterial({ color: themeCol, emissive: themeCol, emissiveIntensity: 1.45, roughness: 0.18 });
+
+      const baseBottom = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.35, 0.14, 8), whiteBodyMat);
+      baseBottom.position.y = 0.07; baseBottom.receiveShadow = true; baseBottom.castShadow = true; grp.add(baseBottom);
+      const baseTrim = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.10, 0.08, 8), glowMat);
+      baseTrim.position.y = 0.16; grp.add(baseTrim);
+
+      [-0.58, 0.58].forEach((px) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.28, 0.34), whiteBodyMat);
+        pillar.position.set(px, 1.30, 0); pillar.castShadow = true; grp.add(pillar);
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.02, 0.37), glowMat);
+        strip.position.set(px, 1.30, 0); grp.add(strip);
+      });
+
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.18, 0.46), whiteBodyMat);
+      arch.position.set(0, 2.48, 0); arch.castShadow = true; grp.add(arch);
+      const archLight = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.05, 0.28), glowMat);
+      archLight.position.set(0, 2.38, 0); grp.add(archLight);
+
+      const consolePedestal = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.06, 0.32), metalMat);
+      consolePedestal.position.set(0, 0.68, 0); consolePedestal.castShadow = true; grp.add(consolePedestal);
+
+      const sc = document.createElement("canvas"); sc.width = 256; sc.height = 192;
+      const ctx = sc.getContext("2d");
+      ctx.fillStyle = "#06101f"; ctx.fillRect(0, 0, 256, 192);
+      ctx.strokeStyle = termData.color; ctx.lineWidth = 8; ctx.strokeRect(8, 8, 240, 176);
+      ctx.fillStyle = termData.color; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center"; ctx.fillText(termData.code, 128, 72);
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 19px sans-serif"; ctx.fillText(termData.title.slice(0, 19), 128, 118);
+      ctx.fillStyle = termData.color; ctx.font = "bold 15px monospace"; ctx.fillText("STEP IN TO START", 128, 154);
+
+      const screenMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) });
+      const screenFront = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.70), screenMat);
+      screenFront.position.set(0, 1.58, 0.14); grp.add(screenFront);
+      const screenBack = new THREE.Mesh(new THREE.PlaneGeometry(0.94, 0.70), screenMat);
+      screenBack.position.set(0, 1.58, -0.14); screenBack.rotation.y = Math.PI; grp.add(screenBack);
+
+      const holoCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: themeCol, emissive: themeCol, emissiveIntensity: 1.6, roughness: 0.1, metalness: 0.3, transparent: true, opacity: 0.94 }));
+      holoCrystal.position.set(0, 3.12, 0); grp.add(holoCrystal);
+      const holoOrbitRing = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.028, 10, 32), new THREE.MeshBasicMaterial({ color: themeCol, transparent: true, opacity: 0.85 }));
+      holoOrbitRing.position.set(0, 3.12, 0); grp.add(holoOrbitRing);
+
+      const beamMat = new THREE.MeshBasicMaterial({ color: themeCol, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.95, 18, 24, 1, true), beamMat);
+      beam.position.y = 9.0; grp.add(beam);
+
+      const innerRingMat = new THREE.MeshBasicMaterial({ color: themeCol, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+      const innerRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.66, 40), innerRingMat);
+      innerRing.rotation.x = -Math.PI / 2; innerRing.position.y = 0.04; grp.add(innerRing);
+
+      const outerRingMat = new THREE.MeshBasicMaterial({ color: themeCol, side: THREE.DoubleSide, transparent: true, opacity: 0.45 });
+      const outerRing = new THREE.Mesh(new THREE.RingGeometry(1.86, 1.98, 40), outerRingMat);
+      outerRing.rotation.x = -Math.PI / 2; outerRing.position.y = 0.035; grp.add(outerRing);
+
+      const light = new THREE.PointLight(themeCol, 2.2, 11);
+      light.position.set(0, 2.0, 0); grp.add(light);
+
+      return { grp, beam, beamMat, innerRing, innerRingMat, outerRing, outerRingMat, holoCrystal, holoOrbitRing, light, data: termData, deleted: false, dissolving: false, dissolveProgress: 0 };
+    }
+
+    function CartoonCity3D({ phase, activeTerminalIdx, completedIds, charHeightMeters, citySizeMeters, customCityUrl, customStudentUrl, resetRoadSignal, snapYawCmd, onReachTerminal, onDistanceUpdate, onCompassUpdate, onRadarUpdate, onLoadStatus, joystickRef, sprintRef }) {
+      const mountRef = useRef(null);
+      const waypointRef = useRef(null);
+      const distTextRef = useRef(null);
+
+      const phaseRef = useRef(phase), activeIdxRef = useRef(activeTerminalIdx), completedRef = useRef(completedIds);
+      const charHeightRef = useRef(charHeightMeters), citySizeRef = useRef(citySizeMeters);
+      const customCityRef = useRef(customCityUrl), customStudentRef = useRef(customStudentUrl);
+      const resetSignalRef = useRef(resetRoadSignal), snapYawRef = useRef(snapYawCmd);
+
+      useEffect(() => { phaseRef.current = phase; }, [phase]);
+      useEffect(() => { activeIdxRef.current = activeTerminalIdx; }, [activeTerminalIdx]);
+      useEffect(() => { completedRef.current = completedIds; }, [completedIds]);
+      useEffect(() => { charHeightRef.current = charHeightMeters; }, [charHeightMeters]);
+      useEffect(() => { citySizeRef.current = citySizeMeters; }, [citySizeMeters]);
+      useEffect(() => { customCityRef.current = customCityUrl; }, [customCityUrl]);
+      useEffect(() => { customStudentRef.current = customStudentUrl; }, [customStudentUrl]);
+      useEffect(() => { resetSignalRef.current = resetRoadSignal; }, [resetRoadSignal]);
+      useEffect(() => { snapYawRef.current = snapYawCmd; }, [snapYawCmd]);
+
+      useEffect(() => {
+        const container = mountRef.current;
+        if (!container) return;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x88c8f2);
+        scene.fog = new THREE.FogExp2(0xa9d7f5, 0.0082);
+
+        const camera = new THREE.PerspectiveCamera(50, 1024 / 768, 0.1, 260);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(container.clientWidth || 1024, container.clientHeight || 768);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+        container.appendChild(renderer.domElement);
+
+        scene.add(new THREE.HemisphereLight(0xdff3ff, 0x64748b, 1.08));
+        const sunLight = new THREE.DirectionalLight(0xfff7e8, 1.75);
+        sunLight.position.set(28, 44, 22); sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048; sunLight.shadow.mapSize.height = 2048;
+        const sd = 40;
+        sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd; sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+        sunLight.shadow.bias = -0.0005; scene.add(sunLight);
+
+        const fallbackCity = new THREE.Group(); scene.add(fallbackCity);
+        const asphaltMat = new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.88 });
+        const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.78 });
+        const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.18, metalness: 0.65 });
+        const towerWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+
+        const basePlane = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), sidewalkMat);
+        basePlane.rotation.x = -Math.PI / 2; basePlane.receiveShadow = true; fallbackCity.add(basePlane);
+        const roadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 88), asphaltMat);
+        roadNS.rotation.x = -Math.PI / 2; roadNS.position.y = 0.015; roadNS.receiveShadow = true; fallbackCity.add(roadNS);
+        const roadEW = new THREE.Mesh(new THREE.PlaneGeometry(88, 10), asphaltMat);
+        roadEW.rotation.x = -Math.PI / 2; roadEW.position.y = 0.016; roadEW.receiveShadow = true; fallbackCity.add(roadEW);
+
+        [[-18,-18,9,18,9],[18,-18,10,22,10],[-18,18,10,15,9],[18,18,9,20,9],[0,-26,14,14,8],[26,0,8,16,12],[-26,0,8,17,12],[0,26,12,13,8]].forEach(([bx,bz,bw,bh,bd]) => {
+          const b = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), towerWhiteMat);
+          body.position.y = bh / 2; body.castShadow = true; body.receiveShadow = true; b.add(body);
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.12, bh * 0.72, bd * 0.7), glassMat);
+          glass.position.y = bh * 0.54; b.add(glass);
+          b.position.set(bx, 0, bz); fallbackCity.add(b);
+        });
+
+        const terminalEntries = TERMINALS.map((t) => {
+          const entry = createCityTerminalMesh(t);
+          entry.grp.position.set(t.pos[0], 0, t.pos[1]); entry.grp.lookAt(0, 0, 0);
+          scene.add(entry.grp); return entry;
+        });
+
+        const guideGroup = new THREE.Group(); scene.add(guideGroup);
+        const arrowMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00e5ff, emissiveIntensity: 1.5, roughness: 0.2 });
+        const guideArrow = new THREE.Group();
+        const arrowShaft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.55), arrowMat); arrowShaft.position.z = -0.25;
+        const arrowHead = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.45, 4), arrowMat); arrowHead.rotation.x = -Math.PI / 2; arrowHead.position.z = -0.68;
+        guideArrow.add(arrowShaft, arrowHead); guideGroup.add(guideArrow);
+
+        const trailDots = [];
+        for (let i = 0; i < 6; i++) {
+          const dot = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.26, 16), new THREE.MeshBasicMaterial({ color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+          dot.rotation.x = -Math.PI / 2; dot.position.y = 0.06; scene.add(dot); trailDots.push(dot);
+        }
+
+        const studentRoot = new THREE.Group(); studentRoot.position.set(0, 0, 3.5); studentRoot.rotation.y = Math.PI; scene.add(studentRoot);
+        const fallbackRig = new THREE.Group();
+        const jacketMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 });
+        const jeansMat = new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.7 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xd69e7a, roughness: 0.5 });
+        const fbPelvis = new THREE.Group(); fbPelvis.position.y = 0.92; fallbackRig.add(fbPelvis);
+        const fbTorso = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.62, 0.24), jacketMat); fbTorso.position.y = 0.31; fbTorso.castShadow = true; fbPelvis.add(fbTorso);
+        const fbHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), skinMat); fbHead.position.y = 0.76; fbHead.castShadow = true; fbPelvis.add(fbHead);
+        const makeLimb = (x, y, h, r, mat) => { const piv = new THREE.Group(); piv.position.set(x, y, 0); const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.85, h, 10), mat); m.position.y = -h / 2; m.castShadow = true; piv.add(m); return piv; };
+        const fbLegL = makeLimb(-0.12, 0, 0.88, 0.085, jeansMat), fbLegR = makeLimb(0.12, 0, 0.88, 0.085, jeansMat);
+        const fbArmL = makeLimb(-0.29, 0.56, 0.56, 0.06, jacketMat), fbArmR = makeLimb(0.29, 0.56, 0.56, 0.06, jacketMat);
+        fbPelvis.add(fbLegL, fbLegR, fbArmL, fbArmR); studentRoot.add(fallbackRig);
+
+        let loadedCityObj = null, loadedCityRawSpan = 60, cityMeshes = [], loadedAvatarObj = null, loadedAvatarRawHeight = 1.87;
+        let cityBounds = { minX: -24, maxX: 24, minZ: -24, maxZ: 24 };
+        let mixer = null, actions = {}, activeAction = null, hasDedicatedIdle = false, currentAnimMode = "", usingGLBChar = false;
+
+        const raycaster = new THREE.Raycaster(), downDir = new THREE.Vector3(0, -1, 0);
+        const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+
+        function snapToOpenStreet(targetX, targetZ) {
+          if (cityMeshes.length === 0) return { x: targetX, y: 0, z: targetZ };
+          for (let step = 0; step <= 8; step++) {
+            const t = step / 8, testX = targetX * (1 - t * 0.72), testZ = targetZ * (1 - t * 0.72);
+            raycaster.set(new THREE.Vector3(testX, 60, testZ), downDir);
+            const hits = raycaster.intersectObjects(cityMeshes, false);
+            if (hits.length > 0 && hits[0].point.y <= 1.85) return { x: testX, y: Math.max(0, hits[0].point.y), z: testZ };
+          }
+          return { x: targetX * 0.35, y: 0, z: targetZ * 0.35 };
+        }
+
+        function sampleGroundY(x, z, fallbackY = 0) {
+          if (cityMeshes.length === 0) return 0;
+          raycaster.set(new THREE.Vector3(x, fallbackY + 2.2, z), downDir);
+          const hits = raycaster.intersectObjects(cityMeshes, false);
+          for (let i = 0; i < hits.length; i++) if (hits[i].point.y <= fallbackY + 1.1) return hits[i].point.y;
+          return fallbackY;
+        }
+
+        function applyCityScale(targetSpan) {
+          if (!loadedCityObj) return;
+          loadedCityObj.scale.setScalar(loadedCityRawSpan > 0.01 ? targetSpan / loadedCityRawSpan : 1);
+          loadedCityObj.updateMatrixWorld(true);
+          const box = new THREE.Box3().setFromObject(loadedCityObj), cen = new THREE.Vector3(); box.getCenter(cen);
+          loadedCityObj.position.set(-cen.x, -box.min.y, -cen.z); loadedCityObj.updateMatrixWorld(true);
+          const finalBox = new THREE.Box3().setFromObject(loadedCityObj);
+          cityBounds = { minX: finalBox.min.x + 2.2, maxX: finalBox.max.x - 2.2, minZ: finalBox.min.z + 2.2, maxZ: finalBox.max.z - 2.2 };
+
+          const spanFactor = targetSpan / 58;
+          terminalEntries.forEach((te) => {
+            if (te.deleted) return;
+            const snapped = snapToOpenStreet(te.data.pos[0] * spanFactor, te.data.pos[1] * spanFactor);
+            te.grp.position.set(snapped.x, snapped.y, snapped.z); te.grp.lookAt(0, snapped.y, 0);
+          });
+          const pSpot = snapToOpenStreet(0, 3.2 * spanFactor);
+          studentRoot.position.set(pSpot.x, pSpot.y, pSpot.z);
+        }
+
+        function applyAvatarHeight(targetH) {
+          if (loadedAvatarObj) {
+            loadedAvatarObj.scale.setScalar(loadedAvatarRawHeight > 0.01 ? targetH / loadedAvatarRawHeight : 1);
+            loadedAvatarObj.updateMatrixWorld(true);
+            loadedAvatarObj.position.y = -new THREE.Box3().setFromObject(loadedAvatarObj).min.y;
+          } else fallbackRig.scale.setScalar(targetH / 1.72);
+        }
+
+        function mountCityGLTF(gltf) {
+          if (loadedCityObj) scene.remove(loadedCityObj);
+          fallbackCity.visible = false; loadedCityObj = gltf.scene; cityMeshes = [];
+          loadedCityObj.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; cityMeshes.push(n); } });
+          const rawSize = new THREE.Vector3(); new THREE.Box3().setFromObject(loadedCityObj).getSize(rawSize);
+          loadedCityRawSpan = Math.max(rawSize.x, rawSize.z);
+          scene.add(loadedCityObj); applyCityScale(citySizeRef.current); onLoadStatus("");
+        }
+
+        function mountStudentGLTF(gltf) {
+          if (loadedAvatarObj) studentRoot.remove(loadedAvatarObj);
+          fallbackRig.visible = false; usingGLBChar = true; loadedAvatarObj = gltf.scene; loadedAvatarObj.updateMatrixWorld(true);
+          const sz = new THREE.Vector3(); new THREE.Box3().setFromObject(loadedAvatarObj).getSize(sz);
+          loadedAvatarRawHeight = sz.y > 0.01 ? sz.y : 1.87;
+          loadedAvatarObj.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
+          studentRoot.add(loadedAvatarObj); applyAvatarHeight(charHeightRef.current);
+
+          actions = {}; activeAction = null; hasDedicatedIdle = false; currentAnimMode = "";
+          if (gltf.animations && gltf.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(loadedAvatarObj);
+            gltf.animations.forEach((clip) => {
+              const n = clip.name.toLowerCase(), act = mixer.clipAction(clip);
+              act.setLoop(THREE.LoopRepeat, Infinity); act.clampWhenFinished = false;
+              if (n.includes("idle") || n.includes("stand")) { actions.idle = act; hasDedicatedIdle = true; }
+              else if (n.includes("sprint") || n.includes("run")) actions.sprint = act;
+              else if (n.includes("walk")) actions.walk = act;
+            });
+            if (!actions.walk) actions.walk = actions.sprint || mixer.clipAction(gltf.animations[0]);
+            if (!actions.sprint) actions.sprint = actions.walk;
+            setAnim("IDLE"); mixer.update(0);
+          }
+        }
+
+        if (gltfLoader) {
+          if (window.location.protocol === "file:") {
+            onLoadStatus("Opened via file:// — run with VS Code Live Server, or click 'LOAD city.glb'");
+          } else {
+            onLoadStatus("Loading ./assets/city.glb...");
+            const cityCandidates = ["./assets/city.glb", "./assets/City.glb", "./assets/cartoon_city.glb"];
+            const tryLoadCity = (i) => { if (i >= cityCandidates.length) { onLoadStatus("city.glb not found in assets/ — click LOAD city.glb"); return; } gltfLoader.load(cityCandidates[i], mountCityGLTF, undefined, () => tryLoadCity(i + 1)); };
+            tryLoadCity(0);
+            const charPaths = ["./assets/student.glb", "./assets/Student.glb", "./assets/character.glb"];
+            const tryLoadChar = (i) => { if (i >= charPaths.length) return; gltfLoader.load(charPaths[i], mountStudentGLTF, undefined, () => tryLoadChar(i + 1)); };
+            tryLoadChar(0);
+          }
+        }
+
+        function setAnim(mode) {
+          if (!mixer || !actions.walk || mode === currentAnimMode) return;
+          currentAnimMode = mode;
+          if (mode === "IDLE") {
+            if (hasDedicatedIdle && actions.idle) {
+              if (actions.walk !== actions.idle) actions.walk.fadeOut(0.16);
+              if (actions.sprint !== actions.idle) actions.sprint.fadeOut(0.16);
+              actions.idle.stopFading(); actions.idle.stopWarping(); actions.idle.reset();
+              actions.idle.enabled = true; actions.idle.paused = false; actions.idle.setEffectiveWeight(1); actions.idle.setEffectiveTimeScale(1);
+              actions.idle.fadeIn(0.16); actions.idle.play(); activeAction = actions.idle;
+            } else {
+              if (actions.sprint && actions.sprint !== actions.walk) actions.sprint.stop();
+              actions.walk.stopFading(); actions.walk.stopWarping(); actions.walk.enabled = true;
+              actions.walk.setEffectiveWeight(1); actions.walk.setEffectiveTimeScale(1);
+              actions.walk.time = 0; actions.walk.paused = true; actions.walk.play(); activeAction = actions.walk;
+            }
+            return;
+          }
+          const target = mode === "SPRINT" && actions.sprint ? actions.sprint : actions.walk;
+          const speedScale = mode === "WALK" && actions.walk === actions.sprint ? 0.65 : mode === "WALK" ? 1.15 : 1.0;
+          if (hasDedicatedIdle && actions.idle && actions.idle !== target) actions.idle.fadeOut(0.15);
+          if (actions.walk && actions.walk !== target) actions.walk.fadeOut(0.15);
+          if (actions.sprint && actions.sprint !== target) actions.sprint.fadeOut(0.15);
+          target.stopFading(); target.stopWarping(); target.enabled = true; target.paused = false;
+          target.setLoop(THREE.LoopRepeat, Infinity); target.clampWhenFinished = false;
+          target.setEffectiveWeight(1); target.setEffectiveTimeScale(speedScale);
+          if (activeAction !== target) { target.reset(); target.fadeIn(0.15); }
+          target.play(); activeAction = target;
+        }
+
+        let cameraYaw = 0, cameraPitch = 0.25, isDraggingCamera = false, lastDragX = 0, lastDragY = 0;
+        const onPointerDown = (e) => { if (phaseRef.current !== "WALKING") return; isDraggingCamera = true; lastDragX = e.clientX; lastDragY = e.clientY; };
+        const onPointerMove = (e) => {
+          if (!isDraggingCamera || phaseRef.current !== "WALKING") return;
+          cameraYaw += (e.clientX - lastDragX) * 0.0065;
+          cameraPitch = Math.max(0.08, Math.min(0.62, cameraPitch + (e.clientY - lastDragY) * 0.004));
+          lastDragX = e.clientX; lastDragY = e.clientY;
+        };
+        const onPointerUp = () => { isDraggingCamera = false; };
+        renderer.domElement.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("pointermove", onPointerMove);
+        window.addEventListener("pointerup", onPointerUp);
+
+        const keys = { w: false, a: false, s: false, d: false, shift: false, q: false, e: false };
+        const onKeyDown = (e) => {
+          if (phaseRef.current !== "WALKING") return;
+          const k = e.key.toLowerCase();
+          if (k === "w" || e.key === "ArrowUp") keys.w = true;
+          if (k === "s" || e.key === "ArrowDown") keys.s = true;
+          if (k === "a" || e.key === "ArrowLeft") keys.a = true;
+          if (k === "d" || e.key === "ArrowRight") keys.d = true;
+          if (k === "q") keys.q = true;
+          if (k === "e") keys.e = true;
+          if (e.key === "Shift") keys.shift = true;
+        };
+        const onKeyUp = (e) => {
+          const k = e.key.toLowerCase();
+          if (k === "w" || e.key === "ArrowUp") keys.w = false;
+          if (k === "s" || e.key === "ArrowDown") keys.s = false;
+          if (k === "a" || e.key === "ArrowLeft") keys.a = false;
+          if (k === "d" || e.key === "ArrowRight") keys.d = false;
+          if (k === "q") keys.q = false;
+          if (k === "e") keys.e = false;
+          if (e.key === "Shift") keys.shift = false;
+        };
+        window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("keyup", onKeyUp);
+
+        let animId, walkTime = 0, triggerCooldown = 0;
+        let prevPhase = phaseRef.current, prevCharH = charHeightRef.current, prevCitySz = citySizeRef.current;
+        let prevCustomCity = customCityRef.current, prevCustomStudent = customStudentRef.current;
+        let prevResetSig = resetSignalRef.current, prevSnapId = snapYawRef.current ? snapYawRef.current.id : 0;
+        const clock = new THREE.Clock();
+
+        const animate = () => {
+          animId = requestAnimationFrame(animate);
+          const dt = Math.min(0.05, clock.getDelta()), elapsed = clock.getElapsedTime();
+          const curPhase = phaseRef.current, actIdx = activeIdxRef.current, doneList = completedRef.current;
+
+          if (snapYawRef.current && snapYawRef.current.id !== prevSnapId) {
+            prevSnapId = snapYawRef.current.id; cameraYaw = snapYawRef.current.yaw;
+            studentRoot.rotation.y = Math.atan2(Math.sin(cameraYaw), -Math.cos(cameraYaw));
+          }
+          if (customCityRef.current && customCityRef.current !== prevCustomCity && gltfLoader) {
+            prevCustomCity = customCityRef.current; onLoadStatus("Loading selected city.glb...");
+            gltfLoader.load(prevCustomCity, mountCityGLTF, undefined, () => onLoadStatus("Failed to parse selected city GLB."));
+          }
+          if (customStudentRef.current && customStudentRef.current !== prevCustomStudent && gltfLoader) {
+            prevCustomStudent = customStudentRef.current; gltfLoader.load(prevCustomStudent, mountStudentGLTF);
+          }
+          if (resetSignalRef.current !== prevResetSig) {
+            prevResetSig = resetSignalRef.current;
+            const pSpot = snapToOpenStreet(0, 3.2 * (citySizeRef.current / 58));
+            studentRoot.position.set(pSpot.x, pSpot.y, pSpot.z);
+          }
+          if (prevCharH !== charHeightRef.current) { prevCharH = charHeightRef.current; applyAvatarHeight(prevCharH); }
+          if (prevCitySz !== citySizeRef.current) { prevCitySz = citySizeRef.current; applyCityScale(prevCitySz); }
+
+          if (prevPhase !== curPhase) {
+            if (curPhase === "WALKING" && prevPhase !== "WALKING") {
+              triggerCooldown = 1.6;
+              const nextEntry = terminalEntries[actIdx];
+              if (nextEntry && !nextEntry.deleted) cameraYaw = Math.atan2(nextEntry.grp.position.x - studentRoot.position.x, -(nextEntry.grp.position.z - studentRoot.position.z));
+            }
+            if (curPhase !== "WALKING") { setAnim("IDLE"); keys.w = keys.a = keys.s = keys.d = keys.shift = false; }
+            prevPhase = curPhase;
+          }
+
+          if (triggerCooldown > 0) triggerCooldown = Math.max(0, triggerCooldown - dt);
+          if (mixer) mixer.update(dt);
+
+          terminalEntries.forEach((tm, idx) => {
+            const isDone = doneList.includes(tm.data.id);
+            if (isDone && !tm.deleted) {
+              tm.dissolving = true; tm.dissolveProgress += dt * 2.4;
+              const s = Math.max(0.001, 1 - tm.dissolveProgress);
+              tm.grp.scale.set(s, s * 1.4, s); tm.grp.rotation.y += dt * 8;
+              if (tm.dissolveProgress >= 1) { scene.remove(tm.grp); tm.deleted = true; }
+              return;
+            }
+            if (tm.deleted) return;
+            const isActive = idx === actIdx;
+            tm.holoCrystal.rotation.y = elapsed * 1.8;
+            tm.holoCrystal.position.y = 3.12 + Math.sin(elapsed * 3) * 0.12;
+            tm.holoOrbitRing.rotation.x = Math.PI / 2 + Math.sin(elapsed * 2) * 0.35;
+            tm.holoOrbitRing.rotation.z = elapsed * 1.4;
+            tm.beam.visible = isActive;
+            if (isActive) {
+              tm.beamMat.opacity = 0.2 + Math.sin(elapsed * 4) * 0.07; tm.outerRing.visible = true;
+              tm.innerRing.scale.setScalar(1 + Math.sin(elapsed * 4.5) * 0.08);
+              tm.outerRing.scale.setScalar(1 + Math.cos(elapsed * 3.5) * 0.06);
+              tm.light.intensity = 2.4;
+            } else { tm.outerRing.visible = false; tm.innerRing.scale.setScalar(0.82); tm.light.intensity = 0.5; }
+          });
+
+          const activeEntry = terminalEntries[actIdx];
+          const hasActiveTarget = activeEntry && !activeEntry.deleted && curPhase !== "COMPLETE_ALL";
+          const activePos = hasActiveTarget ? activeEntry.grp.position : new THREE.Vector3(0, 0, 0);
+
+          if (curPhase === "WALKING") {
+            const fwdX = Math.sin(cameraYaw), fwdZ = -Math.cos(cameraYaw);
+            const rightX = Math.cos(cameraYaw), rightZ = Math.sin(cameraYaw);
+            let inputFwd = (keys.w ? 1 : 0) - (keys.s ? 1 : 0);
+            let inputRight = (keys.d ? 1 : 0) - (keys.a ? 1 : 0);
+            if (joystickRef.current && joystickRef.current.active) { inputFwd += -joystickRef.current.dy; inputRight += joystickRef.current.dx; }
+            if (keys.q) cameraYaw -= 2.0 * dt;
+            if (keys.e) cameraYaw += 2.0 * dt;
+            if (Math.abs(inputRight) > 0.12 && !isDraggingCamera) cameraYaw += inputRight * 1.75 * dt;
+
+            const mag = Math.hypot(inputFwd, inputRight);
+            const isSprinting = keys.shift || sprintRef.current;
+
+            if (mag > 0.08) {
+              let mx = fwdX * inputFwd + rightX * inputRight, mz = fwdZ * inputFwd + rightZ * inputRight;
+              const mLen = Math.hypot(mx, mz) || 1; mx /= mLen; mz /= mLen;
+              const spd = isSprinting ? 6.2 : 3.2;
+              const nextX = Math.max(cityBounds.minX, Math.min(cityBounds.maxX, studentRoot.position.x + mx * spd * dt));
+              const nextZ = Math.max(cityBounds.minZ, Math.min(cityBounds.maxZ, studentRoot.position.z + mz * spd * dt));
+
+              let blocked = false;
+              if (cityMeshes.length > 0) {
+                raycaster.set(new THREE.Vector3(studentRoot.position.x, studentRoot.position.y + 0.9, studentRoot.position.z), new THREE.Vector3(mx, 0, mz));
+                raycaster.far = 0.65;
+                if (raycaster.intersectObjects(cityMeshes, false).length > 0) blocked = true;
+                raycaster.far = Infinity;
+              }
+              if (!blocked) {
+                studentRoot.position.x = nextX; studentRoot.position.z = nextZ;
+                const groundY = sampleGroundY(nextX, nextZ, studentRoot.position.y);
+                studentRoot.position.y += (groundY - studentRoot.position.y) * 0.25;
+              }
+
+              let diff = Math.atan2(mx, mz) - studentRoot.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              studentRoot.rotation.y += diff * Math.min(1, dt * 13);
+
+              if (usingGLBChar) setAnim(isSprinting ? "SPRINT" : "WALK");
+              else {
+                walkTime += dt * (isSprinting ? 14 : 9);
+                const sw = Math.sin(walkTime) * (isSprinting ? 0.72 : 0.45);
+                fbLegL.rotation.x = sw; fbLegR.rotation.x = -sw; fbArmL.rotation.x = -sw * 0.85; fbArmR.rotation.x = sw * 0.85;
+                fbPelvis.position.y = 0.92 + Math.abs(Math.cos(walkTime)) * 0.04;
+              }
+            } else {
+              if (usingGLBChar) setAnim("IDLE");
+              else { fbLegL.rotation.x *= 0.85; fbLegR.rotation.x *= 0.85; fbArmL.rotation.x *= 0.85; fbArmR.rotation.x *= 0.85; fbPelvis.position.y = 0.92 + Math.sin(elapsed * 2.5) * 0.012; }
+            }
+
+            onCompassUpdate(getCompassInfo(cameraYaw));
+
+            if (hasActiveTarget) {
+              guideGroup.visible = true;
+              const activeCol = new THREE.Color(activeEntry.data.color);
+              arrowMat.color.copy(activeCol); arrowMat.emissive.copy(activeCol);
+              guideGroup.position.set(studentRoot.position.x, studentRoot.position.y + charHeightRef.current + 0.55 + Math.sin(elapsed * 4) * 0.07, studentRoot.position.z);
+              const dxT = activePos.x - studentRoot.position.x, dzT = activePos.z - studentRoot.position.z, dist2D = Math.hypot(dxT, dzT);
+              guideArrow.rotation.y = Math.atan2(-dxT, -dzT);
+
+              trailDots.forEach((dot, i) => {
+                const frac = (i + (elapsed * 1.4) % 1) / trailDots.length;
+                const maxShow = Math.min(dist2D - 1.8, 12);
+                if (maxShow > 1.2) {
+                  dot.visible = true;
+                  const dAlong = 1.4 + frac * (maxShow - 1.4);
+                  dot.position.set(studentRoot.position.x + (dxT / (dist2D || 1)) * dAlong, studentRoot.position.y + 0.06, studentRoot.position.z + (dzT / (dist2D || 1)) * dAlong);
+                  dot.material.color.copy(activeCol); dot.material.opacity = (1 - frac) * 0.85;
+                } else dot.visible = false;
+              });
+
+              const distM = Math.max(0, Math.round(dist2D - 1.6));
+              onDistanceUpdate(distM);
+              if (distTextRef.current) distTextRef.current.textContent = `${distM}m`;
+              if (onRadarUpdate) onRadarUpdate({ dx: Math.max(-34, Math.min(34, (dxT * rightX + dzT * rightZ) * 2.2)), dz: Math.max(-34, Math.min(34, -(dxT * fwdX + dzT * fwdZ) * 2.2)) });
+              if (dist2D <= 1.88 && triggerCooldown <= 0) { setAnim("IDLE"); onReachTerminal(); }
+            } else { guideGroup.visible = false; trailDots.forEach((d) => (d.visible = false)); }
+          } else { guideGroup.visible = false; trailDots.forEach((d) => (d.visible = false)); }
+
+          const camDist = 4.4 * (charHeightRef.current / 1.75), camHeight = (2.15 + cameraPitch * 2.4) * (charHeightRef.current / 1.75);
+          camera.position.x += (studentRoot.position.x - Math.sin(cameraYaw) * camDist - camera.position.x) * 0.14;
+          camera.position.y += (studentRoot.position.y + camHeight - camera.position.y) * 0.14;
+          camera.position.z += (studentRoot.position.z + Math.cos(cameraYaw) * camDist - camera.position.z) * 0.14;
+          camera.lookAt(studentRoot.position.x + Math.sin(cameraYaw) * 5.0, studentRoot.position.y + charHeightRef.current * 0.78, studentRoot.position.z - Math.cos(cameraYaw) * 5.0);
+
+          if (waypointRef.current && hasActiveTarget) {
+            const pin = new THREE.Vector3(activePos.x, activePos.y + 3.65, activePos.z);
+            pin.project(camera);
+            const inFront = pin.z < 1, w = container.clientWidth || 1024, h = container.clientHeight || 768;
+            let px = (pin.x * 0.5 + 0.5) * w, py = (-pin.y * 0.5 + 0.5) * h;
+            if (!inFront) { px = px < w / 2 ? w - 95 : 95; py = h - 145; }
+            waypointRef.current.style.opacity = inFront ? "1" : "0.75";
+            waypointRef.current.style.transform = `translate(${Math.max(95, Math.min(w - 95, px))}px, ${Math.max(95, Math.min(h - 145, py))}px) translate(-50%, -100%)`;
+          }
+
+          renderer.render(scene, camera);
+        };
+        animate();
+
+        const handleResize = () => {
+          if (!container) return;
+          camera.aspect = container.clientWidth / container.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(container.clientWidth, container.clientHeight);
+        };
+        window.addEventListener("resize", handleResize);
+
+        return () => {
+          cancelAnimationFrame(animId);
+          renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+          window.removeEventListener("pointermove", onPointerMove);
+          window.removeEventListener("pointerup", onPointerUp);
+          window.removeEventListener("keydown", onKeyDown);
+          window.removeEventListener("keyup", onKeyUp);
+          window.removeEventListener("resize", handleResize);
+          if (renderer.domElement && container.contains(renderer.domElement)) container.removeChild(renderer.domElement);
+          renderer.dispose();
+        };
+      }, []);
+
+      const curT = TERMINALS[activeTerminalIdx];
+      return (
+        <div className="relative w-full h-full">
+          <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+          {phase === "WALKING" && curT && !completedIds.includes(curT.id) && (
+            <div ref={waypointRef} className="absolute top-0 left-0 pointer-events-none z-10 flex flex-col items-center">
+              <div style={{ borderColor: curT.color, boxShadow: `0 0 22px ${curT.color}66` }} className="px-3 py-1 rounded-lg bg-[#07111f]/90 backdrop-blur-md border-2 text-xs font-mono font-bold tracking-wider flex items-center gap-2 pulse-beacon">
+                <span style={{ backgroundColor: curT.color }} className="w-2 h-2 rounded-full animate-ping"></span>
+                <span className="text-white">{curT.code}: {curT.title.toUpperCase()}</span>
+                <span ref={distTextRef} style={{ color: curT.color }}>12m</span>
+              </div>
+              <div style={{ background: `linear-gradient(to bottom, ${curT.color}, transparent)` }} className="w-0.5 h-6 mt-0.5 opacity-90"></div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 2. GAME 1: THE AI PROMPT RELAY (Exact Intro, Gameplay & Accuracy Ring UI)
+    //    Uses your exact filenames: ./assets/prompt_1.png.jpeg .. prompt_5.png.jpeg
+    // =========================================================================
+    const PROMPT_SCENES = [
+      {
+        id: "scene_1", code: "IMG-01", title: "Neon Alley Electric Bicycle", assetBase: "./assets/prompt_1",
+        tip: "Describe object + wheel material + alley + rainy night.",
+        traits: [
+          { k: "ebike", chip: "ELECTRIC BICYCLE", icon: "🚲", kws: ["electric bicycle", "electric bike", "bicycle", "e-bike", "ebike", "bike"] },
+          { k: "wheels", chip: "WOODEN WHEELS", icon: "🪵", kws: ["wooden wheels", "wooden spokes", "wood wheels", "wooden", "golden wheels"] },
+          { k: "alley", chip: "NEON ALLEY", icon: "🌃", kws: ["neon alley", "cyberpunk alley", "neon", "alley", "narrow alley", "cyberpunk"] },
+          { k: "rain", chip: "RAINY NIGHT", icon: "🌧️", kws: ["rainy night", "rain", "rainy", "wet cobblestones", "cobblestone", "night", "puddles"] },
+          { k: "lamp", chip: "WARM STREETLAMP", icon: "🏮", kws: ["warm streetlamp", "streetlamp", "street lamp", "warm lamp", "lantern"] }
+        ],
+        decoys: [
+          { chip: "SNOWY MOUNTAINS", icon: "🏔️", kws: ["snowy mountains", "snowy", "mountain", "mountains"] },
+          { chip: "RED SPORTS CAR", icon: "🏎️", kws: ["red sports car", "sports car", "ferrari"] },
+          { chip: "WOODEN SAILBOAT", icon: "⛵", kws: ["wooden sailboat", "sailboat", "yacht"] },
+          { chip: "SUNNY DESERT", icon: "🏜️", kws: ["sunny desert", "desert", "sand dunes"] },
+          { chip: "STEAM LOCOMOTIVE", icon: "🚂", kws: ["steam locomotive", "locomotive", "steam train"] }
+        ]
+      },
+      {
+        id: "scene_2", code: "IMG-02", title: "Deep Sea Brass Submarine", assetBase: "./assets/prompt_2",
+        tip: "Describe the brass submarine + jellyfish + sunken ruins + ocean light.",
+        traits: [
+          { k: "sub", chip: "BRASS SUBMARINE", icon: "🚤", kws: ["brass submarine", "mini submarine", "submarine", "sub", "vintage submarine"] },
+          { k: "jelly", chip: "GLOWING JELLYFISH", icon: "🪼", kws: ["glowing jellyfish", "jellyfish", "bioluminescent jellyfish", "blue jellyfish"] },
+          { k: "ruins", chip: "SUNKEN TEMPLE", icon: "🏛️", kws: ["sunken temple", "stone temple", "temple ruins", "ancient ruins", "ruins", "temple"] },
+          { k: "coral", chip: "CORAL REEF", icon: "🪸", kws: ["coral reef", "coral", "bioluminescent", "reef", "ocean floor"] },
+          { k: "rays", chip: "UNDERWATER RAYS", icon: "🌊", kws: ["underwater rays", "light rays", "underwater", "deep ocean", "sunbeams"] }
+        ],
+        decoys: [
+          { chip: "FLYING AIRSHIP", icon: "🎈", kws: ["flying airship", "airship", "zeppelin"] },
+          { chip: "VOLCANIC LAVA", icon: "🌋", kws: ["volcanic lava", "volcano", "lava"] },
+          { chip: "POLAR BEAR", icon: "🐻‍❄️", kws: ["polar bear", "arctic", "iceberg"] },
+          { chip: "CYBER HIGHWAY", icon: "🛣️", kws: ["cyber highway", "highway", "freeway"] },
+          { chip: "DESERT PYRAMID", icon: "🔺", kws: ["desert pyramid", "pyramid", "sphinx"] }
+        ]
+      },
+      {
+        id: "scene_3", code: "IMG-03", title: "Steampunk Clockwork Owl", assetBase: "./assets/prompt_3",
+        tip: "Describe the mechanical owl + vintage books + library + constellations.",
+        traits: [
+          { k: "owl", chip: "CLOCKWORK OWL", icon: "🦉", kws: ["clockwork owl", "mechanical owl", "golden owl", "owl", "brass owl"] },
+          { k: "books", chip: "VINTAGE BOOKS", icon: "📚", kws: ["vintage books", "leather books", "stack of books", "books", "ancient books"] },
+          { k: "library", chip: "STEAMPUNK LIBRARY", icon: "⚙️", kws: ["steampunk library", "library", "bookshelves", "gears", "steampunk"] },
+          { k: "stars", chip: "GLOWING STARS", icon: "✨", kws: ["glowing stars", "constellations", "glowing constellations", "holographic stars", "blue stars"] },
+          { k: "stairs", chip: "SPIRAL STAIRCASE", icon: "🪜", kws: ["spiral staircase", "staircase", "amber lamp", "warm lamp", "pocket watch"] }
+        ],
+        decoys: [
+          { chip: "GOLDEN DRAGON", icon: "🐉", kws: ["golden dragon", "dragon", "fire breathing"] },
+          { chip: "JUNGLE WATERFALL", icon: "💦", kws: ["jungle waterfall", "waterfall", "jungle"] },
+          { chip: "SPACE ROCKET", icon: "🚀", kws: ["space rocket", "rocket", "spaceship"] },
+          { chip: "FROZEN CASTLE", icon: "🏰", kws: ["frozen castle", "ice castle", "glacier"] },
+          { chip: "NEON SKATEBOARD", icon: "🛹", kws: ["neon skateboard", "skateboard"] }
+        ]
+      },
+      {
+        id: "scene_4", code: "IMG-04", title: "Solar Bullet Train Bridge", assetBase: "./assets/prompt_4",
+        tip: "Describe the bullet train + stone arched bridge + cherry blossoms + sunset.",
+        traits: [
+          { k: "train", chip: "SOLAR BULLET TRAIN", icon: "🚄", kws: ["solar bullet train", "bullet train", "silver train", "solar train", "train"] },
+          { k: "bridge", chip: "STONE BRIDGE", icon: "🌉", kws: ["stone bridge", "arched bridge", "mossy bridge", "stone arched bridge", "bridge"] },
+          { k: "blossom", chip: "CHERRY BLOSSOMS", icon: "🌸", kws: ["cherry blossoms", "cherry blossom", "pink blossoms", "sakura", "pink flowers"] },
+          { k: "mountains", chip: "MISTY MOUNTAINS", icon: "⛰️", kws: ["misty mountains", "emerald mountains", "mountains", "misty valley", "valley"] },
+          { k: "sunset", chip: "GOLDEN SUNSET", icon: "🌅", kws: ["golden sunset", "sunset", "sunlight", "golden sky", "sunrise"] }
+        ],
+        decoys: [
+          { chip: "SUBWAY TUNNEL", icon: "🚇", kws: ["subway tunnel", "subway", "metro tunnel"] },
+          { chip: "MIDNIGHT BLIZZARD", icon: "❄️", kws: ["midnight blizzard", "blizzard", "snowstorm"] },
+          { chip: "PIRATE SHIP", icon: "🏴‍☠️", kws: ["pirate ship", "pirate galleon", "pirate"] },
+          { chip: "GLASS SKYSCRAPER", icon: "🏙️", kws: ["glass skyscraper", "skyscraper", "downtown"] },
+          { chip: "CACTUS CANYON", icon: "🌵", kws: ["cactus canyon", "cactus", "red canyon"] }
+        ]
+      },
+      {
+        id: "scene_5", code: "IMG-05", title: "Twilight Rooftop Greenhouse", assetBase: "./assets/prompt_5",
+        tip: "Describe the glass greenhouse + bonsai trees + paper lanterns + orange cat.",
+        traits: [
+          { k: "greenhouse", chip: "GLASS GREENHOUSE", icon: "🌿", kws: ["glass greenhouse", "rooftop greenhouse", "greenhouse", "conservatory"] },
+          { k: "bonsai", chip: "GLOWING BONSAI", icon: "🌳", kws: ["glowing bonsai", "bonsai trees", "bonsai", "bioluminescent bonsai", "glowing plants"] },
+          { k: "lanterns", chip: "PAPER LANTERNS", icon: "🏮", kws: ["paper lanterns", "hanging lanterns", "red lanterns", "lanterns", "warm lanterns"] },
+          { k: "cat", chip: "SLEEPING CAT", icon: "🐱", kws: ["sleeping cat", "orange cat", "tabby cat", "sleeping orange cat", "cat"] },
+          { k: "twilight", chip: "RAINY TWILIGHT", icon: "🌆", kws: ["rainy twilight", "twilight", "rain", "wooden counter", "city skyline"] }
+        ],
+        decoys: [
+          { chip: "BLACK PANTHER", icon: "🐆", kws: ["black panther", "panther", "tiger"] },
+          { chip: "CAMPFIRE TENT", icon: "⛺", kws: ["campfire tent", "campfire", "tent"] },
+          { chip: "BRIGHT NOON SUN", icon: "☀️", kws: ["bright noon", "noon sun", "midday"] },
+          { chip: "MEDIEVAL CASTLE", icon: "🏰", kws: ["medieval castle", "castle", "fortress"] },
+          { chip: "FROZEN TUNDRA", icon: "🧊", kws: ["frozen tundra", "tundra", "icebergs"] }
+        ]
+      }
+    ];
+
+    function PromptArtwork({ scene, blurPx = 0, grayscalePct = 0, opacity = 1 }) {
+      // Checks .png.jpeg FIRST to match your exact VS Code assets/ filenames!
+      const exts = [".png.jpeg", ".png", ".jpeg", ".jpg", ".webp"];
+      const [extIdx, setExtIdx] = useState(0);
+      const [failedAll, setFailedAll] = useState(false);
+
+      useEffect(() => { setExtIdx(0); setFailedAll(false); }, [scene.id]);
+
+      const style = { filter: `blur(${blurPx}px) grayscale(${grayscalePct}%)`, opacity, transition: "filter 0.55s ease, opacity 0.55s ease" };
+
+      if (!failedAll) {
+        return (
+          <img
+            src={`${scene.assetBase}${exts[extIdx]}`}
+            alt={scene.title}
+            style={style}
+            onError={() => { if (extIdx + 1 < exts.length) setExtIdx(extIdx + 1); else setFailedAll(true); }}
+            className="w-full h-full object-cover"
+          />
+        );
+      }
+      return (
+        <div className="w-full h-full flex items-center justify-center bg-[#091224] text-cyan-300 font-mono text-xs p-4 text-center">
+          Missing image: {scene.assetBase}.png.jpeg
+        </div>
+      );
+    }
+
+    function Game1PromptRelay({ onComplete, timeElapsed, maxDuration }) {
+      const [shuffledScenes] = useState(() => shuffleArray(PROMPT_SCENES));
+      const [roundIdx, setRoundIdx] = useState(0);
+      const [prompt, setPrompt] = useState("");
+      const [matchedKeys, setMatchedKeys] = useState([]);
+      const [wrongDecoys, setWrongDecoys] = useState([]);
+      const [score, setScore] = useState(0);
+      const [hasGenerated, setHasGenerated] = useState(false);
+      const [isScanning, setIsScanning] = useState(false);
+      const [showResultScreen, setShowResultScreen] = useState(false);
+      const [scoresLog, setScoresLog] = useState([]);
+      const inputRef = useRef(null);
+
+      const activeScene = shuffledScenes[roundIdx];
+
+      const hintChips = useMemo(() => {
+        const reals = activeScene.traits.map((t) => ({ label: t.chip, icon: t.icon, isDecoy: false }));
+        const fakes = activeScene.decoys.map((d) => ({ label: d.chip, icon: d.icon, isDecoy: true }));
+        return shuffleArray([...reals, ...fakes]);
+      }, [activeScene.id]);
+
+      useEffect(() => {
+        if (timeElapsed >= maxDuration) {
+          const avg = scoresLog.length > 0 ? Math.round(scoresLog.reduce((a, b) => a + b, 0) / shuffledScenes.length) : Math.round(score / shuffledScenes.length);
+          onComplete(Math.max(40, avg), `5:00 time reached! Cleared ${scoresLog.length}/${shuffledScenes.length} randomized scenes.`);
+        }
+      }, [timeElapsed, maxDuration]);
+
+      const toggleChipInPrompt = (chipLabel) => {
+        if (isScanning) return;
+        const lower = prompt.toLowerCase(), chipLower = chipLabel.toLowerCase();
+        if (lower.includes(chipLower)) {
+          const regex = new RegExp(`(,?\\s*)${chipLabel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i");
+          setPrompt(prompt.replace(regex, "").replace(/^,\s*/, "").trim());
+        } else {
+          setPrompt((prev) => (prev.trim() ? `${prev.trim()}, ${chipLabel.toLowerCase()}` : chipLabel.toLowerCase()));
+        }
+        inputRef.current && inputRef.current.focus();
+      };
+
+      const handleGenerate = () => {
+        const trimmed = prompt.trim();
+        if (!trimmed || isScanning) return;
+        setIsScanning(true);
+
+        setTimeout(() => {
+          setIsScanning(false);
+          setHasGenerated(true);
+
+          const clean = trimmed.toLowerCase();
+          const hits = [];
+          activeScene.traits.forEach((t) => { if (t.kws.some((kw) => clean.includes(kw))) hits.push(t.k); });
+          const decoysHit = [];
+          activeScene.decoys.forEach((d) => { if (d.kws.some((kw) => clean.includes(kw))) decoysHit.push(d.chip); });
+
+          let calc = hits.length * 20;
+          if (clean.split(/\s+/).length >= 6 && hits.length >= 4 && decoysHit.length === 0) calc = Math.min(100, calc + 10);
+          calc = Math.max(0, calc - decoysHit.length * 14);
+
+          setMatchedKeys(hits);
+          setWrongDecoys(decoysHit);
+          setScore(calc);
+          setShowResultScreen(true);
+        }, 650);
+      };
+
+      const handleNextAfterResult = () => {
+        const passed = score >= 90 && wrongDecoys.length === 0;
+        if (!passed) {
+          setShowResultScreen(false);
+          return;
+        }
+        const nextLog = [...scoresLog, score];
+        setScoresLog(nextLog);
+        if (roundIdx + 1 >= shuffledScenes.length) {
+          const avg = Math.round(nextLog.reduce((a, b) => a + b, 0) / nextLog.length);
+          onComplete(avg, `Completed all 5 randomized realistic scenes with ${avg}% average accuracy!`);
+        } else {
+          setRoundIdx((r) => r + 1);
+          setPrompt(""); setMatchedKeys([]); setWrongDecoys([]); setScore(0);
+          setHasGenerated(false); setShowResultScreen(false);
+        }
+      };
+
+      const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+      // SCREEN 2: VISUAL MATCH ACCURACY RING (Matches AI PROMPT2.jpeg)
+      if (showResultScreen) {
+        const passed = score >= 90 && wrongDecoys.length === 0;
+        const radius = 78;
+        const circ = 2 * Math.PI * radius;
+        const dashOffset = circ - (score / 100) * circ;
+
+        return (
+          <div className="dot-grid-bg w-full h-full rounded-2xl border border-cyan-500/35 relative flex flex-col items-center justify-between p-5 overflow-hidden">
+            {/* Top Header */}
+            <div className="w-full flex items-center justify-between">
+              <span className="text-xs font-mono text-cyan-300/80">IMAGE {roundIdx + 1} / {shuffledScenes.length}</span>
+              <div className="px-6 py-1.5 border-b-2 border-neonCyan text-white font-chakra font-black text-2xl tracking-wider uppercase">
+                THE AI PROMPT RELAY
+              </div>
+              <div className="px-3 py-1 rounded border border-cyan-500/40 bg-black/60 font-mono text-sm text-slate-200">
+                {fmtClock(timeElapsed)} / 05:00
+              </div>
+            </div>
+
+            {/* Center Glowing Accuracy Ring */}
+            <div className="flex flex-col items-center">
+              <div className="text-xs font-mono tracking-[0.22em] text-slate-200 uppercase mb-3">VISUAL MATCH ACCURACY</div>
+              <div className="relative w-48 h-48 flex items-center justify-center">
+                <svg className="w-48 h-48 -rotate-90" viewBox="0 0 180 180">
+                  <defs>
+                    <linearGradient id="accGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#00F0FF" />
+                      <stop offset="50%" stopColor="#34D399" />
+                      <stop offset="100%" stopColor="#FB7185" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="90" cy="90" r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+                  <circle cx="90" cy="90" r={radius} fill="none" stroke="url(#accGrad)" strokeWidth="10" strokeLinecap="round" strokeDasharray={circ} strokeDashoffset={dashOffset} style={{ transition: "stroke-dashoffset 0.7s ease" }} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-chakra font-black text-5xl text-neonCyan drop-shadow-[0_0_16px_rgba(0,240,255,0.65)]">{score}%</span>
+                  <span className="font-mono text-xs text-slate-300 mt-1">/ 90% WIN</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2-Column Checklist + Decoy Alert */}
+            <div className="w-full max-w-2xl">
+              {wrongDecoys.length > 0 && (
+                <div className="mb-2.5 px-3 py-1.5 rounded-lg bg-rose-950/80 border border-rose-400 text-rose-200 font-mono text-xs text-center">
+                  ⚠ FUMBLE HINT USED: {wrongDecoys.join(", ")} — Remove wrong hints to pass!
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm font-sans px-4">
+                {activeScene.traits.map((t) => {
+                  const ok = matchedKeys.includes(t.k);
+                  return (
+                    <div key={t.k} className={`flex items-center gap-2 ${ok ? "text-emerald-300" : "text-rose-400"}`}>
+                      <span className="font-bold">{ok ? "✓" : "✕"}</span>
+                      <span>{ok ? `Matched: ${t.chip}` : `Missing: ${t.chip}`}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="text-center font-mono text-xs text-slate-400 mt-3">TIP: {activeScene.tip}</div>
+            </div>
+
+            {/* Bottom Glowing NEXT / RETRY Button */}
+            <button
+              onClick={handleNextAfterResult}
+              className="px-12 py-3 rounded-full bg-gradient-to-r from-cyan-400 via-neonCyan to-teal-300 text-[#07111f] font-chakra font-black text-base uppercase tracking-widest cursor-pointer shadow-[0_0_32px_rgba(0,240,255,0.65)] border-2 border-white/70 hover:scale-105 transition flex items-center gap-2.5"
+            >
+              <span>{passed ? (roundIdx + 1 < shuffledScenes.length ? "➡ NEXT IMAGE" : "✓ COMPLETE TERMINAL") : "↺ REFINE PROMPT"}</span>
+            </button>
+          </div>
+        );
+      }
+
+      // SCREEN 1: SIDE-BY-SIDE TARGET + SYNTHESIS + 10 SHUFFLED HINT CHIPS (Matches AI PROMPT1.jpeg)
+      const synthBlur = !hasGenerated ? 20 : Math.max(0, Math.round((100 - score) * 0.16));
+      return (
+        <div className="dot-grid-bg w-full h-full rounded-2xl border border-cyan-500/35 p-4 flex flex-col justify-between gap-3">
+          {/* Top Header Bar */}
+          <div className="flex items-center justify-between">
+            <span className="px-2.5 py-1 rounded bg-amber-500/15 border border-amber-400/50 text-amber-200 font-mono text-xs font-bold">
+              IMAGE {roundIdx + 1} / {shuffledScenes.length}
+            </span>
+            <div className="px-6 py-1 border-b-2 border-neonCyan text-white font-chakra font-black text-2xl tracking-wider uppercase">
+              THE AI PROMPT RELAY
+            </div>
+            <div className="px-3 py-1 rounded border border-cyan-500/40 bg-black/60 font-mono text-sm text-slate-200">
+              {fmtClock(timeElapsed)} / 05:00
+            </div>
+          </div>
+
+          {/* Side-by-Side Frames (Secret Target Image vs AI Synthesis Output) */}
+          <div className="grid grid-cols-2 gap-4 flex-1 min-h-0">
+            <div className="relative rounded-2xl border-2 border-amber-400/80 bg-[#070f1d] p-2.5 flex flex-col shadow-[0_0_26px_rgba(251,191,36,0.16)]">
+              <div className="self-center -mt-5 mb-1.5 px-4 py-0.5 rounded-md bg-[#0b1322] border border-amber-400/80 text-amber-300 font-mono text-xs font-bold tracking-wider">
+                SECRET TARGET IMAGE
+              </div>
+              <div className="flex-1 rounded-xl overflow-hidden bg-black">
+                <PromptArtwork scene={activeScene} />
+              </div>
+            </div>
+
+            <div className="relative rounded-2xl border-2 border-cyan-400/75 bg-[#091526]/90 p-2.5 flex flex-col shadow-[0_0_26px_rgba(0,240,255,0.16)]">
+              <div className="self-center -mt-5 mb-1.5 px-4 py-0.5 rounded-md bg-[#0b1322] border border-cyan-400/80 text-cyan-200 font-mono text-xs font-bold tracking-wider">
+                AI SYNTHESIS OUTPUT
+              </div>
+              <div className="relative flex-1 rounded-xl overflow-hidden bg-[#0b1626] flex items-center justify-center">
+                {hasGenerated ? (
+                  <PromptArtwork scene={activeScene} blurPx={synthBlur} grayscalePct={Math.max(0, 100 - score)} />
+                ) : (
+                  <div className="text-center px-6 text-cyan-300/60 font-mono text-xs">
+                    Type your prompt or pick the matching clues below, then press GENERATE
+                  </div>
+                )}
+                {isScanning && (
+                  <div className="absolute inset-0 bg-cyan-950/75 backdrop-blur-sm flex flex-col items-center justify-center z-10">
+                    <div className="laser-line absolute inset-x-0 h-0.5 bg-neonCyan shadow-[0_0_18px_#00F0FF]"></div>
+                    <span className="font-mono text-xs font-bold text-neonCyan tracking-widest animate-pulse">SYNTHESIZING...</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Prompt Input Bar */}
+          <div className="p-[2px] rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-400 to-fuchsia-400 shadow-[0_0_24px_rgba(0,240,255,0.28)]">
+            <input
+              ref={inputRef}
+              type="text"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+              placeholder="A futuristic electric bicycle parked in a rainy neon alley..."
+              className="w-full bg-[#0d192b] rounded-[14px] px-5 py-3 text-sm font-sans text-white placeholder-slate-400 focus:outline-none"
+            />
+          </div>
+
+          {/* 10 Shuffled Hint Chips (5 Real + 5 Fumble Distractors) */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {hintChips.map((chip) => {
+              const selected = prompt.toLowerCase().includes(chip.label.toLowerCase());
+              return (
+                <button
+                  key={chip.label}
+                  onClick={() => toggleChipInPrompt(chip.label)}
+                  className={`px-3 py-1 rounded-full font-mono text-[11px] border transition cursor-pointer ${
+                    selected
+                      ? "bg-cyan-500/25 border-neonCyan text-white font-bold shadow-[0_0_12px_rgba(0,240,255,0.45)]"
+                      : "bg-[#0a1324] border-slate-500/50 text-slate-200 hover:border-cyan-400"
+                  }`}
+                >
+                  [ {chip.icon} {chip.label} ]
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Centered Glowing GENERATE Pill Button */}
+          <div className="flex justify-center">
+            <button
+              onClick={handleGenerate}
+              disabled={isScanning}
+              className="px-10 py-2.5 rounded-full bg-gradient-to-r from-cyan-400 via-teal-400 to-slate-700 text-white font-chakra font-black text-base tracking-widest uppercase border border-cyan-300 shadow-[0_0_28px_rgba(0,240,255,0.55)] hover:scale-105 active:scale-95 transition cursor-pointer flex items-center gap-2"
+            >
+              <span className="text-black">✦</span>
+              <span>GENERATE</span>
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 3. GAME 2: DIGITAL ESCAPE ROOM (Exact Door 1, Door 2 & Door 3 Designs)
+    // =========================================================================
+    function BigBackdropPadlock({ unlocked }) {
+      return (
+        <div className={`pointer-events-none select-none transition-all duration-700 ${unlocked ? "opacity-100 scale-105 lock-pop-anim" : "opacity-35"}`}>
+          <svg viewBox="0 0 220 240" className="w-[330px] h-[360px] overflow-visible" style={{ filter: unlocked ? "drop-shadow(0 0 32px rgba(16,185,129,0.75))" : "drop-shadow(0 0 12px rgba(16,185,129,0.25))" }}>
+            <path d="M68 104 V70 C68 38 86 20 110 20 C134 20 152 38 152 70 V104" fill="none" stroke="#34d399" strokeWidth="18" strokeLinecap="round" className={unlocked ? "shackle-unlocked" : ""} />
+            <rect x="42" y="98" width="136" height="114" rx="22" fill={unlocked ? "rgba(16,185,129,0.28)" : "rgba(16,185,129,0.12)"} stroke="#34d399" strokeWidth="5" />
+            <circle cx="110" cy="146" r="14" fill="#062b22" />
+            <rect x="103" y="152" width="14" height="32" rx="6" fill="#062b22" />
+          </svg>
+        </div>
+      );
+    }
+
+    function Game2EscapeRoom({ onComplete, timeElapsed, maxDuration, onAddTimePenalty }) {
+      const [door, setDoor] = useState(1);
+
+      // Door 1
+      const [code1, setCode1] = useState("");
+      const [door1Unlocked, setDoor1Unlocked] = useState(false);
+      const [door1Err, setDoor1Err] = useState(false);
+
+      // Door 2 (Drag protocol & domain chips into website bar)
+      const [protoSlot, setProtoSlot] = useState(null);
+      const [domainSlot, setDomainSlot] = useState(null);
+      const [draggingChip, setDraggingChip] = useState(null);
+      const [selectedChip, setSelectedChip] = useState(null);
+      const [door2Unlocked, setDoor2Unlocked] = useState(false);
+      const [door2Msg, setDoor2Msg] = useState("Drag the safe protocol and domain to unlock Door 02");
+      const [door2Shake, setDoor2Shake] = useState(false);
+
+      // Door 3 (Cipher + Hint +30s + Unlock Animation)
+      const [code3, setCode3] = useState("");
+      const [door3HintShown, setDoor3HintShown] = useState(false);
+      const [door3Unlocked, setDoor3Unlocked] = useState(false);
+      const [door3Err, setDoor3Err] = useState(false);
+
+      useEffect(() => {
+        if (timeElapsed >= maxDuration) {
+          const cleared = (door1Unlocked ? 1 : 0) + (door2Unlocked ? 1 : 0) + (door3Unlocked ? 1 : 0);
+          onComplete(Math.max(35, cleared * 33), `Time limit 04:50 reached! Unlocked ${cleared}/3 security doors.`);
+        }
+      }, [timeElapsed, maxDuration]);
+
+      const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+      const checkDoor1 = () => {
+        if (code1.trim().toUpperCase() === "SHADOW42") {
+          setDoor1Unlocked(true);
+        } else {
+          setDoor1Err(true);
+          setTimeout(() => setDoor1Err(false), 380);
+        }
+      };
+
+      const door2Chips = [
+        { text: "https://", kind: "protocol", safe: true },
+        { text: "http://", kind: "protocol", safe: false },
+        { text: ".edu", kind: "domain", safe: true },
+        { text: ".in", kind: "domain", safe: false },
+        { text: ".org", kind: "domain", safe: false },
+        { text: ".xyz", kind: "domain", safe: false }
+      ];
+
+      const applyChipToSlot = (chip, targetSlot) => {
+        if (!chip || door2Unlocked) return;
+        let nextProto = protoSlot, nextDomain = domainSlot;
+        if (targetSlot === "protocol" && chip.kind === "protocol") nextProto = chip;
+        else if (targetSlot === "domain" && chip.kind === "domain") nextDomain = chip;
+        else if (chip.kind === "protocol") nextProto = chip;
+        else if (chip.kind === "domain") nextDomain = chip;
+
+        setProtoSlot(nextProto);
+        setDomainSlot(nextDomain);
+        setSelectedChip(null);
+
+        if (nextProto && nextDomain) {
+          if (nextProto.safe && nextDomain.safe) {
+            setDoor2Unlocked(true);
+            setDoor2Msg("Safe .edu website verified! Door 02 unlocked — moving to Door 03");
+          } else {
+            setDoor2Shake(true);
+            setTimeout(() => setDoor2Shake(false), 400);
+            setDoor2Msg("Unsafe URL combination! Use encrypted 'https://' and official school '.edu' domain.");
+          }
+        }
+      };
+
+      const handleDoor3Hint = () => {
+        if (door3HintShown || door3Unlocked) return;
+        setDoor3HintShown(true);
+        onAddTimePenalty(30);
+      };
+
+      const checkDoor3 = () => {
+        if (code3.trim().toUpperCase() === "EXIT") {
+          setDoor3Unlocked(true);
+        } else {
+          setDoor3Err(true);
+          setTimeout(() => setDoor3Err(false), 380);
+        }
+      };
+
+      // ================= DOOR 1 (Matches 2nd2.jpeg, 2nd3.jpeg, 2nd4.jpeg) =================
+      if (door === 1) {
+        return (
+          <div className="dot-grid-emerald w-full h-full rounded-2xl border border-emerald-400/40 relative flex flex-col items-center justify-center p-6 overflow-hidden">
+            <div className="absolute top-4 left-5 px-4 py-1 rounded-full bg-emerald-400/90 text-black font-chakra font-black text-xs tracking-wider">DOOR 01</div>
+            <div className="absolute top-4 right-5 font-mono font-bold text-lg text-emerald-300/90">{fmtClock(timeElapsed)} / 04:50</div>
+
+            {/* Giant Centered Translucent Padlock Behind UI */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <BigBackdropPadlock unlocked={door1Unlocked} />
+            </div>
+
+            {!door1Unlocked ? (
+              <div className="relative z-10 w-full max-w-md rounded-2xl bg-[#07151b]/88 backdrop-blur-md border border-emerald-400/35 p-6 shadow-2xl">
+                <div className="font-mono text-[11px] font-bold text-emerald-400 tracking-wider mb-1">SIMULATED INBOX // 1 UNREAD CLUE</div>
+                <div className="font-sans font-bold text-white text-lg mb-2.5">Subject: Lab Terminal Key Backup</div>
+                <p className="font-sans text-sm text-slate-200 leading-relaxed mb-5">
+                  "Hey team, remember never to share real logins. For today's escape drill, combine our mascot's name (<strong className="text-emerald-300">SHADOW</strong>) with the classroom room number (<strong className="text-emerald-300">42</strong>) with no spaces."
+                </p>
+                <div className={door1Err ? "shake-err" : ""}>
+                  <input
+                    value={code1}
+                    onChange={(e) => setCode1(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && checkDoor1()}
+                    placeholder="ENTER PASSWORD..."
+                    className="w-full rounded-full bg-[#091820] border-2 border-emerald-400/70 focus:border-emerald-300 focus:outline-none px-5 py-2.5 text-white font-mono text-base tracking-widest uppercase mb-4"
+                  />
+                </div>
+                <div className="flex justify-center">
+                  <button onClick={checkDoor1} className="px-9 py-2.5 rounded-full bg-emerald-400 hover:bg-emerald-300 text-black font-chakra font-black text-sm uppercase tracking-wider cursor-pointer shadow-[0_0_24px_rgba(16,185,129,0.5)]">
+                    UNLOCK DOOR 1
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="relative z-10 flex flex-col items-center gap-4 text-center mt-10">
+                <h2 className="font-chakra font-black text-4xl text-white tracking-wider drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">DOOR UNLOCKED</h2>
+                <button
+                  onClick={() => setDoor(2)}
+                  className="px-14 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-black font-chakra font-black text-base uppercase tracking-widest cursor-pointer shadow-[0_0_30px_rgba(16,185,129,0.75)]"
+                >
+                  NEXT
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // ================= DOOR 2 (Matches 2nd d1.jpeg & 2nd d2.jpeg) =================
+      if (door === 2) {
+        return (
+          <div className="dot-grid-emerald w-full h-full rounded-2xl border border-emerald-400/40 p-4 flex flex-col justify-between gap-2.5">
+            {/* 3-Door Progress Tabs */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="px-3.5 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-400/60 font-mono text-xs text-emerald-300 flex justify-between">
+                <span>DOOR 01</span><span>UNLOCKED ✓</span>
+              </div>
+              <div className={`px-3.5 py-1.5 rounded-lg border font-mono text-xs flex justify-between ${door2Unlocked ? "bg-emerald-950/60 border-emerald-400 text-emerald-300" : "bg-emerald-900/35 border-emerald-300 text-white"}`}>
+                <span>DOOR 02</span><span>{door2Unlocked ? "UNLOCKED ✓" : "ACTIVE LOCK"}</span>
+              </div>
+              <div className="px-3.5 py-1.5 rounded-lg bg-black/50 border border-white/15 font-mono text-xs text-slate-400 flex justify-between">
+                <span>DOOR 03</span><span>SEALED</span>
+              </div>
+            </div>
+
+            {/* Browser Mockup Frame */}
+            <div className="flex-1 rounded-xl bg-[#07161a] border border-emerald-400/45 p-3 flex flex-col gap-2.5 min-h-0">
+              <div className="font-mono text-[11px] text-emerald-300 tracking-wider">
+                DRAG THE SAFE OPTIONS TO UNLOCK THE WEBSITE {door2Unlocked && "✓"}
+              </div>
+
+              {/* Address Bar with [ protocol ] oakridge-school [ domain ] Drop Zones */}
+              <div className={`rounded-xl bg-[#0a1c22] border border-emerald-400/45 px-3.5 py-2 flex items-center gap-2.5 font-mono text-sm ${door2Shake ? "shake-err" : ""}`}>
+                <span>{door2Unlocked ? "🔒" : "🔓"}</span>
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); applyChipToSlot(draggingChip, "protocol"); }}
+                  onClick={() => selectedChip && applyChipToSlot(selectedChip, "protocol")}
+                  className={`px-4 py-1 rounded-full border-2 text-xs transition cursor-pointer ${
+                    protoSlot
+                      ? protoSlot.safe ? "bg-emerald-400 text-black font-bold border-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.65)]" : "bg-rose-900/80 text-rose-200 border-rose-400"
+                      : "border-dashed border-emerald-400/60 text-emerald-200/70 bg-black/50"
+                  }`}
+                >
+                  {protoSlot ? protoSlot.text : "[ protocol ]"}
+                </div>
+                <span className="text-white font-semibold">oakridge-school</span>
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); applyChipToSlot(draggingChip, "domain"); }}
+                  onClick={() => selectedChip && applyChipToSlot(selectedChip, "domain")}
+                  className={`px-4 py-1 rounded-full border-2 text-xs transition cursor-pointer ${
+                    domainSlot
+                      ? domainSlot.safe ? "bg-emerald-400 text-black font-bold border-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.65)]" : "bg-rose-900/80 text-rose-200 border-rose-400"
+                      : "border-dashed border-emerald-400/60 text-emerald-200/70 bg-black/50"
+                  }`}
+                >
+                  {domainSlot ? domainSlot.text : "[ domain ]"}
+                </div>
+              </div>
+
+              {/* Website Viewport (Blurred Locked -> Crisp Oakridge School Portal Unlocked) */}
+              <div className="relative flex-1 rounded-xl bg-slate-100 overflow-hidden flex flex-col border border-emerald-400/40">
+                {door2Unlocked && (
+                  <div className="bg-emerald-700 text-white px-4 py-2 flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold">✓ WEBSITE UNLOCKED — DOOR 02 CLEARED</span>
+                    <button onClick={() => setDoor(3)} className="px-4 py-1 rounded-md bg-white text-emerald-900 font-mono text-xs font-black hover:bg-emerald-100 cursor-pointer shadow">
+                      PROCEED TO DOOR 03 →
+                    </button>
+                  </div>
+                )}
+
+                <div className={`flex-1 flex flex-col transition-all duration-500 ${door2Unlocked ? "blur-0" : "blur-[5px] opacity-80"}`}>
+                  <div className="bg-white border-b border-slate-200 px-6 py-2.5 flex items-center gap-2.5">
+                    <div className="w-6 h-6 rounded bg-emerald-700 text-white text-[10px] font-bold flex items-center justify-center">OS</div>
+                    <span className="font-sans font-bold text-slate-800 text-sm">Oakridge School Portal</span>
+                  </div>
+                  <div className="flex-1 grid grid-cols-12 p-5 gap-4 bg-slate-50 text-slate-800">
+                    <div className="col-span-2 text-[11px] font-sans text-slate-500 space-y-1.5 border-r border-slate-200 pr-2">
+                      <div className="font-bold text-emerald-700">Home</div><div>Resources</div><div>Community</div><div>Contacts</div><div>Login</div>
+                    </div>
+                    <div className="col-span-5 flex flex-col justify-center">
+                      <div className="font-sans font-bold text-xl text-slate-900">Welcome</div>
+                      <p className="font-sans text-xs text-slate-500 mt-1">Official Oakridge School student verification portal and campus dashboard.</p>
+                      <span className="mt-3 self-start px-3 py-1 rounded bg-emerald-700 text-white text-[10px] font-sans">Learn more</span>
+                    </div>
+                    <div className="col-span-5 flex items-center justify-center">
+                      <div className="w-full max-w-[200px] bg-white rounded-xl shadow border border-slate-200 p-3.5 space-y-2">
+                        <div className="font-sans font-bold text-xs text-slate-800">Login</div>
+                        <div className="h-6 rounded border border-slate-200 bg-slate-50 px-2 flex items-center text-[10px] text-slate-400">Username or email</div>
+                        <div className="h-6 rounded border border-slate-200 bg-slate-50 px-2 flex items-center text-[10px] text-slate-400">Password</div>
+                        <div className="py-1 rounded bg-emerald-700 text-white text-center text-[10px] font-bold">Login</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {!door2Unlocked && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="px-6 py-4 rounded-xl bg-[#10202b]/95 border border-white/25 shadow-2xl flex items-center gap-3.5 text-white">
+                      <span className="text-3xl">🔒</span>
+                      <div>
+                        <div className="font-chakra font-bold text-lg tracking-wider">WEBSITE LOCKED</div>
+                        <div className="font-mono text-[11px] text-slate-300">Drag the correct URL parts into the address bar to unlock</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 6 Draggable / Clickable Chips */}
+              <div className="flex items-center justify-center gap-2.5 flex-wrap pt-1">
+                {door2Chips.map((chip) => {
+                  const isActive = (protoSlot && protoSlot.text === chip.text) || (domainSlot && domainSlot.text === chip.text);
+                  const isSel = selectedChip && selectedChip.text === chip.text;
+                  return (
+                    <div
+                      key={chip.text}
+                      draggable={!door2Unlocked}
+                      onDragStart={() => setDraggingChip(chip)}
+                      onDragEnd={() => setDraggingChip(null)}
+                      onClick={() => {
+                        if (door2Unlocked) return;
+                        setSelectedChip(chip);
+                        applyChipToSlot(chip, chip.kind);
+                      }}
+                      className={`px-4 py-1.5 rounded-xl font-mono text-xs border transition select-none cursor-grab active:cursor-grabbing ${
+                        door2Unlocked && chip.safe
+                          ? "bg-emerald-400 text-black font-bold border-emerald-200 shadow-[0_0_14px_rgba(16,185,129,0.65)]"
+                          : isSel || isActive
+                          ? "bg-emerald-900/70 border-emerald-300 text-white"
+                          : "bg-[#0d1c22] border-emerald-500/35 text-emerald-200 hover:border-emerald-300"
+                      }`}
+                    >
+                      {chip.text}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="px-3 py-1.5 rounded-lg bg-black/70 border border-emerald-500/30 font-mono text-xs text-emerald-200">
+              STATUS: {door2Msg}
+            </div>
+          </div>
+        );
+      }
+
+      // ================= DOOR 3 (Matches 2nd d33.jpeg + Hint +30s + Unlock Animation) =================
+      return (
+        <div className="dot-grid-emerald w-full h-full rounded-2xl border border-emerald-400/40 relative flex flex-col items-center justify-center p-6 overflow-hidden">
+          <div className="absolute top-4 left-5 px-4 py-1 rounded-full bg-emerald-400/90 text-black font-chakra font-black text-xs tracking-wider">DOOR 03</div>
+          <div className="absolute top-4 right-5 font-mono font-bold text-lg text-emerald-300/90">{fmtClock(timeElapsed)} / 04:50</div>
+
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <BigBackdropPadlock unlocked={door3Unlocked} />
+          </div>
+
+          {!door3Unlocked ? (
+            <div className="relative z-10 w-full max-w-lg flex flex-col items-center gap-3.5 text-center">
+              <div className="font-mono text-xs font-bold text-emerald-300 tracking-widest uppercase">ENCRYPTED VAULT // NUMBER CIPHER WHEEL</div>
+
+              <div className="w-full py-4 px-6 rounded-2xl bg-[#05291f]/90 border border-emerald-400/50 font-mono font-black text-3xl text-white tracking-[0.35em] shadow-xl">
+                05 - 24 - 09 - 20
+              </div>
+
+              {door3HintShown ? (
+                <div className="px-4 py-1.5 rounded-full bg-amber-950/85 border border-amber-400 font-mono text-xs text-amber-200">
+                  CIPHER KEY (+30s): A=1, B=2, C=3, D=4, <strong className="text-white">E=5</strong> ... <strong className="text-white">I=9</strong> ... <strong className="text-white">T=20</strong> ... <strong className="text-white">X=24</strong> ... Z=26
+                </div>
+              ) : (
+                <div className="font-sans text-xs text-slate-300">Decode the number sequence to enter the 4-letter exit code</div>
+              )}
+
+              <div className={`w-full max-w-sm ${door3Err ? "shake-err" : ""}`}>
+                <input
+                  value={code3}
+                  maxLength={4}
+                  onChange={(e) => setCode3(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && checkDoor3()}
+                  placeholder="4-LETTER EXIT CODE..."
+                  className="w-full rounded-full bg-[#071820]/95 border-2 border-emerald-400/75 focus:border-emerald-300 focus:outline-none px-5 py-2.5 text-center text-white font-mono text-base tracking-[0.3em] uppercase"
+                />
+              </div>
+
+              <div className="flex items-center gap-3 mt-1">
+                <button
+                  onClick={checkDoor3}
+                  className="px-7 py-2.5 rounded-full bg-emerald-400 hover:bg-emerald-300 text-black font-chakra font-black text-sm uppercase tracking-wider cursor-pointer shadow-[0_0_24px_rgba(16,185,129,0.55)]"
+                >
+                  OPEN VAULT &amp; ESCAPE
+                </button>
+                <button
+                  onClick={handleDoor3Hint}
+                  disabled={door3HintShown}
+                  className={`px-5 py-2.5 rounded-full border-2 font-mono text-xs font-bold uppercase cursor-pointer transition ${
+                    door3HintShown ? "bg-rose-950/60 border-rose-400/50 text-rose-300 cursor-default" : "bg-[#071920] border-emerald-400/70 text-emerald-200 hover:bg-emerald-950"
+                  }`}
+                >
+                  💡 {door3HintShown ? "HINT USED (+30s)" : "HINT (+30s)"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="relative z-10 flex flex-col items-center gap-4 text-center mt-10">
+              <h2 className="font-chakra font-black text-4xl text-white tracking-wider drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">DOOR 3 UNLOCKED</h2>
+              <button
+                onClick={() => onComplete(door3HintShown ? 90 : 100, `Escaped all 3 security doors in ${fmtClock(timeElapsed)}!`)}
+                className="px-14 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-black font-chakra font-black text-base uppercase tracking-widest cursor-pointer shadow-[0_0_30px_rgba(16,185,129,0.75)]"
+              >
+                NEXT
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 4. GAMES 3 TO 10
+    // =========================================================================
+    function Game3FactChecker({ onComplete }) {
+      const posts = [
+        { title: "BREAKING: Mars will appear as large as the full Moon tonight!", imgLabel: "NIGHT SKY PHOTO", isReal: false, reverse: "Photo originally uploaded in 2003 hoax chain email.", clue: "Sky scale is digitally composited.", source: "viral-galaxy-clicks.biz (Unverified blog)" },
+        { title: "NASA's James Webb Telescope captures deep-field galaxy cluster", imgLabel: "DEEP SPACE IMAGE", isReal: true, reverse: "Matches official NASA/ESA archive release.", clue: "Consistent diffraction spikes & raw FITS metadata.", source: "nasa.gov (Verified institutional domain)" },
+        { title: "Celebrity spotted holding a 7-fingered gold trophy at surprise party!", imgLabel: "VIRAL SELFIE", isReal: false, reverse: "Zero appearances on verified press wires.", clue: "AI artifact detected: 6 warped fingers.", source: "gossip-leak-daily.net (No editorial record)" },
+        { title: "City installs solar-powered bus shelters across 12 school routes", imgLabel: "LOCAL NEWS CLIP", isReal: true, reverse: "Cross-referenced with 4 independent news outlets.", clue: "EXIF timestamp matches inauguration date.", source: "pune-civic-chronicle.org (Verified press)" },
+        { title: "Free lifetime smartphones for every student who shares this post!", imgLabel: "GIVEAWAY FLYER", isReal: false, reverse: "Stock phone render stolen from a 2022 review.", clue: "Link redirects to a credential-harvesting form.", source: "free-tech-drop99.xyz (Phishing domain)" }
+      ];
+      const [idx, setIdx] = useState(0), [toolsUsed, setToolsUsed] = useState([]), [correct, setCorrect] = useState(0), [feedback, setFeedback] = useState("");
+      const post = posts[idx];
+      const decide = (callReal) => {
+        const isRight = callReal === post.isReal, nc = correct + (isRight ? 1 : 0);
+        setCorrect(nc); setFeedback(isRight ? "✓ CORRECT CALL! (+100 Pts)" : `✕ INCORRECT — That post was ${post.isReal ? "REAL" : "FAKE"}.`);
+        setTimeout(() => { setFeedback(""); setToolsUsed([]); if (idx + 1 >= posts.length) onComplete(Math.round((nc / posts.length) * 100), `Verified ${nc}/${posts.length} viral posts.`); else setIdx(idx + 1); }, 850);
+      };
+      return (
+        <div className="grid grid-cols-12 gap-4 h-full">
+          <div className="col-span-7 rounded-xl bg-[#120e07] border-2 border-amber-400/70 p-4 flex flex-col justify-between">
+            <div className="flex justify-between text-xs font-mono"><span className="text-amber-300 font-bold">VIRAL POST {idx + 1} / {posts.length}</span><span className="text-emerald-300">ACCURACY: {correct}/{idx}</span></div>
+            <div className="my-3 flex-1 rounded-xl bg-black/75 border border-amber-500/40 p-5 flex flex-col justify-center items-center text-center gap-3">
+              <span className="px-3 py-1 rounded bg-amber-500/15 border border-amber-400/40 text-amber-300 font-mono text-[10px]">{post.imgLabel}</span>
+              <h3 className="text-xl font-bold text-white">"{post.title}"</h3>
+              {feedback && <div className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-300 text-amber-200 font-mono text-xs">{feedback}</div>}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={() => decide(true)} className="py-3 rounded-xl bg-emerald-500 text-black font-bold text-sm cursor-pointer">✓ VERIFIED REAL</button>
+              <button onClick={() => decide(false)} className="py-3 rounded-xl bg-rose-500 text-white font-bold text-sm cursor-pointer">✕ FAKE / MANIPULATED</button>
+            </div>
+          </div>
+          <div className="col-span-5 rounded-xl bg-[#0d1019] border-2 border-amber-400/45 p-4 flex flex-col gap-3">
+            <div className="text-xs font-mono font-bold text-amber-300">FORENSIC VERIFICATION TOOLKIT</div>
+            {[{ id: "rev", label: "🔍 Reverse Image Search", text: post.reverse }, { id: "clue", label: "🔬 Inspect Clues & Metadata", text: post.clue }, { id: "src", label: "🌐 Check Publisher Credibility", text: post.source }].map((tool) => (
+              <div key={tool.id} className="rounded-xl bg-black/65 border border-amber-500/35 p-3">
+                <button onClick={() => !toolsUsed.includes(tool.id) && setToolsUsed([...toolsUsed, tool.id])} className="w-full text-left font-mono text-xs font-bold text-amber-200 cursor-pointer flex justify-between">
+                  <span>{tool.label}</span><span className="text-[10px] text-amber-400">{toolsUsed.includes(tool.id) ? "SCANNED" : "RUN TOOL ▸"}</span>
+                </button>
+                {toolsUsed.includes(tool.id) && <p className="mt-2 text-xs font-sans text-slate-200 border-t border-white/10 pt-2">{tool.text}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function Game4FixBrokenApp({ onComplete }) {
+      const [fixes, setFixes] = useState({ removeClutter: false, highContrast: false, cleanTabs: false, pinPayBtn: false });
+      const [testLog, setTestLog] = useState("Fix all 4 UX friction points, then click RUN USER TEST.");
+      const fixedCount = Object.values(fixes).filter(Boolean).length;
+      const runUserTest = () => {
+        if (fixedCount === 4) { setTestLog("✓ User Bot ordered lunch in 2 TAPS!"); setTimeout(() => onComplete(100, "Reduced checkout to 2 taps with clean visual hierarchy!"), 700); }
+        else setTestLog(`✕ TEST FAILED — apply all 4 UX fixes (${fixedCount}/4 applied).`);
+      };
+      return (
+        <div className="grid grid-cols-12 gap-4 h-full">
+          <div className="col-span-5 flex items-center justify-center">
+            <div className={`w-[260px] h-full max-h-[380px] rounded-3xl border-4 border-purple-400/75 p-4 flex flex-col justify-between ${fixes.highContrast ? "bg-[#0f172a] text-white" : "bg-[#cbd5e1] text-[#b8c4d4]"}`}>
+              <div>
+                <div className="text-center font-bold text-xs pb-2 border-b border-white/15">SCHOOL LUNCH EXPRESS</div>
+                {fixes.cleanTabs && <div className="grid grid-cols-3 gap-1 my-2 text-[10px] font-mono"><span className="bg-purple-500 text-white py-1 rounded text-center font-bold">MEALS</span><span className="bg-white/10 py-1 rounded text-center">SNACKS</span><span className="bg-white/10 py-1 rounded text-center">DRINKS</span></div>}
+                {!fixes.removeClutter ? <div className="my-2 p-2 rounded bg-rose-500/20 border border-rose-500 text-[10px] text-rose-700">⚠ POPUP: Fill 4 survey fields &amp; scroll 40 paragraphs of Terms!</div> : <div className="my-3 p-2.5 rounded-xl bg-white/10 border border-purple-400/40 flex justify-between text-xs"><span>🥪 Veg Sandwich</span><span className="font-bold text-emerald-400">₹60</span></div>}
+              </div>
+              {fixes.pinPayBtn ? <button className="w-full py-2.5 rounded-xl bg-purple-500 text-white font-bold text-xs">TAP TO PAY NOW (2 TAPS) ▸</button> : <div className="text-[9px] text-center opacity-60">[Pay button buried 12 scrolls down...]</div>}
+            </div>
+          </div>
+          <div className="col-span-7 rounded-xl bg-[#0e0a18] border-2 border-purple-400/60 p-4 flex flex-col justify-between">
+            <div className="grid grid-cols-2 gap-2.5">
+              {[{ k: "removeClutter", label: "🗑 Delete Clutter & Popup" }, { k: "highContrast", label: "🎨 High-Contrast Palette" }, { k: "cleanTabs", label: "📑 Add Category Tabs" }, { k: "pinPayBtn", label: "⚡ Pin 'Pay Now' Button" }].map((item) => (
+                <button key={item.k} onClick={() => setFixes((f) => ({ ...f, [item.k]: !f[item.k] }))} className={`p-3 rounded-xl border text-left text-xs cursor-pointer ${fixes[item.k] ? "bg-purple-600/30 border-purple-300 text-white font-bold" : "bg-black/60 border-white/15 text-slate-300"}`}>{fixes[item.k] ? "✓ " : "+ "}{item.label}</button>
+              ))}
+            </div>
+            <div className="p-3 rounded-xl bg-black/70 border border-purple-400/35 font-mono text-xs text-purple-200">{testLog}</div>
+            <button onClick={runUserTest} className="w-full py-3 rounded-xl bg-purple-500 text-white font-bold text-sm uppercase cursor-pointer">▶ RUN USER TEST</button>
+          </div>
+        </div>
+      );
+    }
+
+    function Game5DigitalDetective({ onComplete }) {
+      const [filterTueFri, setFilterTueFri] = useState(false), [plotted, setPlotted] = useState(false), [err, setErr] = useState("");
+      const data = [{ day: "Mon", sold: 42, schedule: "Regular Classes" }, { day: "Tue", sold: 98, schedule: "Joint Sports Practice" }, { day: "Wed", sold: 48, schedule: "Regular Classes" }, { day: "Thu", sold: 51, schedule: "Lab Period" }, { day: "Fri", sold: 14, schedule: "Early Dismissal" }];
+      const rows = filterTueFri ? data.filter((r) => r.day === "Tue" || r.day === "Fri") : data;
+      return (
+        <div className="grid grid-cols-12 gap-4 h-full">
+          <div className="col-span-7 rounded-xl bg-[#07111c] border-2 border-sky-400/60 p-3.5 flex flex-col justify-between">
+            <div className="text-xs bg-sky-950/60 border border-sky-400/40 p-2.5 rounded-lg text-sky-100"><strong className="text-sky-300 font-mono">CASE:</strong> Why do cafeteria snacks sell out every Tuesday yet spoil every Friday?</div>
+            <table className="w-full text-xs font-mono text-left my-2">
+              <thead className="bg-sky-950/70 text-sky-300"><tr><th className="p-2">DAY</th><th className="p-2">QTY SOLD</th><th className="p-2">SCHEDULE</th></tr></thead>
+              <tbody className="divide-y divide-white/10 text-slate-200">{rows.map((r) => <tr key={r.day}><td className="p-2 font-bold">{r.day}</td><td className="p-2 text-sky-300">{r.sold}</td><td className="p-2">{r.schedule}</td></tr>)}</tbody>
+            </table>
+            {plotted && <div className="flex items-end gap-3 h-20 px-2 bg-black/60 rounded-lg p-2">{rows.map((r) => <div key={r.day} className="flex-1 flex flex-col items-center gap-1"><div className="w-full rounded-t bg-sky-400" style={{ height: `${Math.max(10, r.sold * 0.6)}px` }}></div><span className="text-[10px] font-mono text-slate-300">{r.day}</span></div>)}</div>}
+          </div>
+          <div className="col-span-5 rounded-xl bg-[#07111c] border-2 border-sky-400/45 p-3.5 flex flex-col justify-between">
+            <div className="space-y-2">
+              <button onClick={() => setFilterTueFri(!filterTueFri)} className="w-full py-2 rounded-lg bg-sky-500/20 border border-sky-400 text-xs font-mono text-sky-200 cursor-pointer">STEP 1: FILTER TUE &amp; FRI</button>
+              <button onClick={() => setPlotted(true)} className="w-full py-2 rounded-lg bg-sky-500/20 border border-sky-400 text-xs font-mono text-sky-200 cursor-pointer">STEP 2: PLOT BAR GRAPH</button>
+            </div>
+            <div className="space-y-1.5">
+              <button onClick={() => setErr("✕ Correlation ≠ causation.")} className="w-full text-left p-2 rounded-lg bg-black/70 border border-white/15 text-xs text-slate-200 cursor-pointer">A) Cloudy weather makes students hungry.</button>
+              <button onClick={() => onComplete(100, "Data-backed schedule correlation proven!")} className="w-full text-left p-2 rounded-lg bg-black/70 border border-white/15 hover:border-sky-400 text-xs text-slate-200 cursor-pointer">B) Tuesday has Joint Sports Practice; Friday is Early Dismissal.</button>
+            </div>
+            {err && <div className="text-xs font-mono text-rose-300">{err}</div>}
+          </div>
+        </div>
+      );
+    }
+
+    function Game6ImposterBot({ onComplete }) {
+      const [stage, setStage] = useState(0);
+      return (
+        <div className="grid grid-cols-12 gap-4 h-full">
+          <div className="col-span-7 rounded-xl bg-[#13080e] border-2 border-rose-400/70 p-4 flex flex-col justify-between">
+            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-100">"URGENT!! School IT Admin here. Reply with your 6-digit OTP code in 5 minutes or your account is deleted! — it@school-free-verify.xyz"</div>
+            {stage === 0 ? (
+              <div className="space-y-2">
+                <button onClick={() => setStage(1)} className="w-full text-left p-2.5 rounded-lg bg-black/70 border border-rose-400/60 text-xs text-white font-semibold cursor-pointer">Option C (Defensive): "Provide your official Staff ID so I can verify via the school directory."</button>
+              </div>
+            ) : (
+              <button onClick={() => onComplete(100, "Exposed spoofed domain & fake urgency tactic cleanly!")} className="w-full py-3 rounded-xl bg-rose-500 text-white font-bold text-xs uppercase cursor-pointer">🛑 BLOCK &amp; REPORT IMPOSTER BOT</button>
+            )}
+          </div>
+          <div className="col-span-5 rounded-xl bg-[#0e0a12] border-2 border-rose-400/45 p-4 flex flex-col justify-center gap-2 font-mono text-xs">
+            <div className="p-2.5 rounded bg-black/70 border border-emerald-400/40 text-emerald-300">OFFICIAL: @oakridge.edu</div>
+            <div className="p-2.5 rounded bg-rose-950/70 border border-rose-400 text-rose-200">SUSPECT: @school-free-verify.xyz [SPOOFED]</div>
+          </div>
+        </div>
+      );
+    }
+
+    function Game7Doomscroll({ onComplete }) {
+      const [lane, setLane] = useState(1), [battery, setBattery] = useState(100), [progress, setProgress] = useState(0);
+      useEffect(() => {
+        const t = setInterval(() => setProgress((p) => { if (p + 4 >= 100) { clearInterval(t); onComplete(100, "Escaped the infinite scroll loop!"); return 100; } return p + 4; }), 250);
+        return () => clearInterval(t);
+      }, []);
+      return (
+        <div className="grid grid-cols-12 gap-4 h-full">
+          <div className="col-span-8 relative rounded-xl bg-[#0e0717] border-2 border-fuchsia-400/75 grid grid-cols-3 divide-x divide-fuchsia-500/20">
+            {[0, 1, 2].map((l) => <div key={l} onClick={() => setLane(l)} className="h-full cursor-pointer hover:bg-fuchsia-500/10" />)}
+            <div style={{ left: `${lane * 33.33 + 16.66}%`, top: "82%" }} className="absolute -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-fuchsia-500 border-2 border-white flex items-center justify-center font-bold text-white text-xs">YOU</div>
+          </div>
+          <div className="col-span-4 rounded-xl bg-[#100818] border-2 border-fuchsia-400/45 p-4 flex flex-col justify-center gap-4 font-mono text-xs">
+            <div>FOCUS BATTERY: {battery}%</div>
+            <div>ESCAPE PORTAL: {progress}%</div>
+          </div>
+        </div>
+      );
+    }
+
+    function Game8TrollNeutralizer({ onComplete }) {
+      const [idx, setIdx] = useState(0), [harmony, setHarmony] = useState(100);
+      const q = [{ u: "Aarav", t: "Anyone have the science PDF?", tox: false }, { u: "Troll_X", t: "You guys are losers lol!", tox: true }, { u: "ScamBot", t: "FREE COINS: bit.ly/scam", tox: true }];
+      const act = (c) => {
+        let nh = harmony;
+        if (c === "argue") nh = Math.max(10, nh - 25);
+        if (c === "report" && !q[idx].tox) nh = Math.max(10, nh - 15);
+        setHarmony(nh);
+        if (idx + 1 >= q.length) onComplete(nh, `Survived with ${nh}% Room Harmony!`);
+        else setIdx(idx + 1);
+      };
+      return (
+        <div className="flex flex-col h-full justify-between gap-3">
+          <div className="flex-1 rounded-xl bg-[#140d07] border-2 border-orange-400/60 p-6 flex flex-col justify-center items-center text-center gap-2">
+            <span className="font-mono text-xs text-orange-300">@{q[idx].u} • HARMONY {harmony}%</span>
+            <p className="text-2xl font-bold text-white">"{q[idx].t}"</p>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <button onClick={() => act("argue")} className="py-3 rounded-xl bg-rose-950 border border-rose-500 text-rose-200 font-bold text-xs cursor-pointer">🔥 ARGUE</button>
+            <button onClick={() => act("ignore")} className="py-3 rounded-xl bg-slate-800 border border-slate-400 text-white font-bold text-xs cursor-pointer">🔇 PASS</button>
+            <button onClick={() => act("report")} className="py-3 rounded-xl bg-orange-500 text-black font-bold text-xs cursor-pointer">🛡️ REPORT</button>
+          </div>
+        </div>
+      );
+    }
+
+    function Game9EchoChamber({ onComplete }) {
+      const [connected, setConnected] = useState([]);
+      const nodes = ["Official School Archive", "Fact-Check Desk", "Student Council Feed"];
+      return (
+        <div className="flex flex-col h-full justify-between gap-3 p-4 rounded-xl bg-[#140b06] border-2 border-orange-500/60">
+          <div className="text-center font-bold text-white text-lg">Break the Echo Chamber ({connected.length}/3 Diverse Sources Linked)</div>
+          <div className="grid grid-cols-3 gap-3">
+            {nodes.map((n) => <button key={n} onClick={() => !connected.includes(n) && setConnected([...connected, n])} className={`p-4 rounded-xl border text-xs font-bold cursor-pointer ${connected.includes(n) ? "bg-emerald-950 border-emerald-400 text-emerald-300" : "bg-black/70 border-orange-400/50 text-white"}`}>{connected.includes(n) ? "✓ " : "🌉 "}{n}</button>)}
+          </div>
+          {connected.length === 3 && <button onClick={() => onComplete(100, "Popped the filter bubble with 3 diverse sources!")} className="w-full py-3 rounded-xl bg-emerald-400 text-black font-bold text-sm cursor-pointer">MARK RUMOR FALSE &amp; POP BUBBLE ✓</button>}
+        </div>
+      );
+    }
+
+    function Game10VibeDefense({ onComplete }) {
+      const [idx, setIdx] = useState(0), [health, setHealth] = useState(100);
+      const waves = [{ u: "Maya_Fan", t: "Love this live showcase!", n: "none" }, { u: "TicketBot", t: "FREE VIP -> claim.xyz", n: "pin" }, { u: "HateRaid", t: "SPAM!! RAID!!", n: "automod" }];
+      const deploy = (tool) => {
+        const nh = tool === waves[idx].n ? health : Math.max(20, health - 20);
+        setHealth(nh);
+        if (idx + 1 >= waves.length) onComplete(nh, `Live stream protected at ${nh}% health!`);
+        else setIdx(idx + 1);
+      };
+      return (
+        <div className="flex flex-col h-full justify-between gap-3 p-4 rounded-xl bg-[#071514] border-2 border-teal-400/60">
+          <div className="text-center font-mono text-xs text-teal-300">STREAM HEALTH: {health}% • WAVE {idx + 1}/{waves.length}</div>
+          <div className="p-6 rounded-xl bg-black/75 border border-teal-400/40 text-center text-xl font-bold text-white">@{waves[idx].u}: "{waves[idx].t}"</div>
+          <div className="grid grid-cols-4 gap-2">
+            <button onClick={() => deploy("pin")} className="py-2.5 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-200 font-bold text-xs cursor-pointer">📌 PIN LINK</button>
+            <button onClick={() => deploy("timeout")} className="py-2.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 font-bold text-xs cursor-pointer">⏱️ TIME OUT</button>
+            <button onClick={() => deploy("automod")} className="py-2.5 rounded-xl bg-rose-500/20 border border-rose-400 text-rose-200 font-bold text-xs cursor-pointer">🛡️ AUTOMOD</button>
+            <button onClick={() => deploy("none")} className="py-2.5 rounded-xl bg-emerald-500 text-black font-bold text-xs cursor-pointer">✓ ALLOW FAN</button>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 5. CUSTOM TERMINAL ARRIVAL SCREENS (100% Matched to Your Reference Designs)
+    // =========================================================================
+    function Game1IntroSplash({ onStart, onBack }) {
+      return (
+        <div className="dot-grid-bg absolute inset-0 z-30 flex flex-col items-center justify-center p-6">
+          {/* Outer Cyan Tech Frame with Corner Crosshairs */}
+          <div className="relative w-full h-full max-w-4xl max-h-[680px] border border-cyan-400/45 rounded-xl flex flex-col items-center justify-center overflow-hidden shadow-[0_0_60px_rgba(0,240,255,0.18)]">
+            <span className="absolute top-3 left-3 text-cyan-400/60 font-mono text-lg leading-none">+</span>
+            <span className="absolute top-3 right-3 text-cyan-400/60 font-mono text-lg leading-none">+</span>
+            <span className="absolute bottom-3 left-3 text-cyan-400/60 font-mono text-lg leading-none">+</span>
+            <span className="absolute bottom-3 right-3 text-cyan-400/60 font-mono text-lg leading-none">+</span>
+
+            {/* Center Artwork Composition (Neon Alley + Golden Bicycle Wheels + Brackets) */}
+            <div className="relative flex flex-col items-center justify-center px-12 py-8">
+              <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-neonCyan rounded-tl-lg"></div>
+              <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-neonCyan rounded-tr-lg"></div>
+              <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-neonCyan rounded-br-lg"></div>
+
+              {/* Stylized Background Collage */}
+              <div className="absolute inset-0 flex items-center justify-center opacity-75 pointer-events-none">
+                <div className="w-[380px] h-[230px] rounded-xl overflow-hidden border border-cyan-400/30 relative">
+                  <PromptArtwork scene={PROMPT_SCENES[0]} blurPx={1} />
+                  <div className="absolute inset-0 bg-gradient-to-tr from-[#070e1c]/85 via-[#070e1c]/40 to-transparent"></div>
+                </div>
+              </div>
+
+              <h1 className="relative z-10 text-center font-chakra font-black text-6xl leading-[0.95] tracking-tight uppercase title-sticker">
+                THE AI<br />PROMPT<br />RELAY
+              </h1>
+            </div>
+
+            {/* Glowing Cyan START Pill Button */}
+            <button
+              onClick={onStart}
+              className="mt-7 px-12 py-3 rounded-full bg-[#0a1d2e] border-2 border-neonCyan text-white font-chakra font-bold text-xl tracking-widest uppercase shadow-[0_0_28px_rgba(0,240,255,0.65)] hover:bg-neonCyan hover:text-black transition cursor-pointer flex items-center gap-3"
+            >
+              <span className="text-neonCyan group-hover:text-black">✦</span>
+              <span>START</span>
+            </button>
+
+            <button onClick={onBack} className="mt-4 text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">
+              ← STEP BACK TO CITY
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function Game2IntroSplash({ onStart, onBack }) {
+      return (
+        <div className="dot-grid-emerald absolute inset-0 z-30 flex flex-col items-center justify-center p-6">
+          <div className="relative w-full h-full max-w-4xl max-h-[680px] border border-emerald-400/45 rounded-xl flex flex-col items-center justify-center overflow-hidden shadow-[0_0_60px_rgba(16,185,129,0.18)]">
+            <span className="absolute top-3 left-3 text-emerald-400/60 font-mono text-lg leading-none">+</span>
+            <span className="absolute top-3 right-3 text-emerald-400/60 font-mono text-lg leading-none">+</span>
+            <span className="absolute bottom-3 left-3 text-emerald-400/60 font-mono text-lg leading-none">+</span>
+            <span className="absolute bottom-3 right-3 text-emerald-400/60 font-mono text-lg leading-none">+</span>
+
+            <div className="relative flex flex-col items-center justify-center px-14 py-8">
+              <div className="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-emerald-400"></div>
+              <div className="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-emerald-400"></div>
+              <div className="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-emerald-400"></div>
+              <div className="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-emerald-400"></div>
+
+              {/* Vault / Padlock / Envelope / Cipher Decorative Icons */}
+              <div className="absolute -left-2 top-8 text-5xl opacity-90 pointer-events-none">🔐</div>
+              <div className="absolute -right-2 bottom-10 text-5xl opacity-90 pointer-events-none">✉️</div>
+              <div className="absolute -top-4 text-5xl opacity-80 pointer-events-none">🚪</div>
+
+              <h1 className="relative z-10 text-center font-chakra font-black text-6xl leading-[0.95] tracking-tight uppercase title-sticker">
+                DIGITAL<br />ESCAPE<br />ROOM
+              </h1>
+            </div>
+
+            <button
+              onClick={onStart}
+              className="mt-7 px-14 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-black font-chakra font-black text-xl tracking-widest uppercase shadow-[0_0_32px_rgba(16,185,129,0.65)] transition cursor-pointer"
+            >
+              START
+            </button>
+
+            <button onClick={onBack} className="mt-4 text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">
+              ← STEP BACK TO CITY
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 6. MASTER APPLICATION SHELL
+    // =========================================================================
+    function DigitalCityApp() {
+      const [phase, setPhase] = useState("INTRO"); // INTRO -> WALKING -> ARRIVAL -> PLAYING -> COMPLETE_ALL
+      const [activeIdx, setActiveIdx] = useState(0);
+      const [completedIds, setCompletedIds] = useState([]);
+      const [distanceMeters, setDistanceMeters] = useState(12);
+      const [compass, setCompass] = useState({ deg: "000", dir: "N" });
+      const [radarOffset, setRadarOffset] = useState({ dx: 0, dz: -24 });
+      const [sprintLocked, setSprintLocked] = useState(false);
+      const [xp, setXp] = useState(0);
+      const [timerVal, setTimerVal] = useState(0);
+      const [penaltyFlash, setPenaltyFlash] = useState("");
+      const [showMapMenu, setShowMapMenu] = useState(false);
+      const [debrief, setDebrief] = useState(null);
+      const [loadStatus, setLoadStatus] = useState("");
+      const [redirectToast, setRedirectToast] = useState("");
+      const [sessionKey, setSessionKey] = useState(1);
+
+      const [charHeightMeters, setCharHeightMeters] = useState(1.75);
+      const [citySizeMeters, setCitySizeMeters] = useState(64);
+      const [customCityUrl, setCustomCityUrl] = useState("");
+      const [customStudentUrl, setCustomStudentUrl] = useState("");
+      const [resetRoadSignal, setResetRoadSignal] = useState(0);
+      const [snapYawCmd, setSnapYawCmd] = useState({ id: 0, yaw: 0 });
+
+      const joystickRef = useRef({ active: false, dx: 0, dy: 0 });
+      const sprintRef = useRef(false);
+      const knobRef = useRef(null), padRef = useRef(null);
+      const cityInputRef = useRef(null), studentInputRef = useRef(null);
+
+      useEffect(() => { sprintRef.current = sprintLocked; }, [sprintLocked]);
+
+      const curTerminal = TERMINALS[activeIdx];
+      const nextPendingIdx = (() => {
+        const after = TERMINALS.findIndex((t, i) => i > activeIdx && !completedIds.includes(t.id));
+        if (after !== -1) return after;
+        return TERMINALS.findIndex((t) => !completedIds.includes(t.id) && t.id !== curTerminal.id);
+      })();
+
+      useEffect(() => {
+        const onGlobalKey = (e) => {
+          if (phase === "INTRO" && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); setPhase("WALKING"); }
+          else if (phase === "ARRIVAL" && (e.code === "Space" || e.key === "Enter")) { e.preventDefault(); launchCurrentTerminal(); }
+          else if (phase === "PLAYING" && e.key === "Escape") { setPhase("WALKING"); }
+        };
+        window.addEventListener("keydown", onGlobalKey);
+        return () => window.removeEventListener("keydown", onGlobalKey);
+      }, [phase, activeIdx]);
+
+      useEffect(() => {
+        if (phase !== "PLAYING" || debrief) return;
+        const t = setInterval(() => {
+          setTimerVal((prev) => curTerminal.countUp ? (prev >= curTerminal.duration ? curTerminal.duration : prev + 1) : (prev <= 1 ? 0 : prev - 1));
+        }, 1000);
+        return () => clearInterval(t);
+      }, [phase, debrief, curTerminal.id, curTerminal.countUp, curTerminal.duration]);
+
+      const handleAddTimePenalty = (seconds) => {
+        setTimerVal((prev) => Math.min(curTerminal.duration, prev + seconds));
+        setPenaltyFlash(`+${seconds}s PENALTY`);
+        setTimeout(() => setPenaltyFlash(""), 2400);
+      };
+
+      const launchCurrentTerminal = () => {
+        setSessionKey((k) => k + 1);
+        setTimerVal(curTerminal.countUp ? 0 : curTerminal.duration);
+        setPenaltyFlash(""); setDebrief(null); setPhase("PLAYING");
+      };
+
+      const handleTaskComplete = (scorePct, summary) => {
+        const earned = Math.max(100, scorePct * 2);
+        setXp((x) => x + earned);
+        setCompletedIds((prev) => (prev.includes(curTerminal.id) ? prev : [...prev, curTerminal.id]));
+        setDebrief({ scorePct, earned, summary });
+      };
+
+      const proceedToNextTerminal = () => {
+        const clearedCode = curTerminal.code;
+        setDebrief(null);
+        if (nextPendingIdx !== -1) {
+          setActiveIdx(nextPendingIdx);
+          setPhase("WALKING");
+          setRedirectToast(`${clearedCode} DELETED ✓ — FOLLOW GUIDE ARROW TO ${TERMINALS[nextPendingIdx].code}: ${TERMINALS[nextPendingIdx].title.toUpperCase()}`);
+          setTimeout(() => setRedirectToast(""), 4800);
+        } else setPhase("COMPLETE_ALL");
+      };
+
+      const handleStickMove = (clientX, clientY) => {
+        const pad = padRef.current, knob = knobRef.current;
+        if (!pad || !knob) return;
+        const rect = pad.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2, maxR = 44;
+        let dx = clientX - cx, dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joystickRef.current = { active: true, dx: dx / maxR, dy: dy / maxR };
+      };
+      const handleStickEnd = () => { if (knobRef.current) knobRef.current.style.transform = "translate(0px, 0px)"; joystickRef.current = { active: false, dx: 0, dy: 0 }; };
+      const fmtTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+      const renderActiveMiniGame = () => {
+        switch (curTerminal.id) {
+          case 1: return <Game1PromptRelay key={sessionKey} onComplete={handleTaskComplete} timeElapsed={timerVal} maxDuration={curTerminal.duration} />;
+          case 2: return <Game2EscapeRoom key={sessionKey} onComplete={handleTaskComplete} timeElapsed={timerVal} maxDuration={curTerminal.duration} onAddTimePenalty={handleAddTimePenalty} />;
+          case 3: return <Game3FactChecker key={sessionKey} onComplete={handleTaskComplete} />;
+          case 4: return <Game4FixBrokenApp key={sessionKey} onComplete={handleTaskComplete} />;
+          case 5: return <Game5DigitalDetective key={sessionKey} onComplete={handleTaskComplete} />;
+          case 6: return <Game6ImposterBot key={sessionKey} onComplete={handleTaskComplete} />;
+          case 7: return <Game7Doomscroll key={sessionKey} onComplete={handleTaskComplete} />;
+          case 8: return <Game8TrollNeutralizer key={sessionKey} onComplete={handleTaskComplete} />;
+          case 9: return <Game9EchoChamber key={sessionKey} onComplete={handleTaskComplete} />;
+          case 10: return <Game10VibeDefense key={sessionKey} onComplete={handleTaskComplete} />;
+          default: return null;
+        }
+      };
+
+      return (
+        <div className="game-viewport relative">
+          <input ref={cityInputRef} type="file" accept=".glb,.gltf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setCustomCityUrl(URL.createObjectURL(f)); setShowMapMenu(false); } }} />
+          <input ref={studentInputRef} type="file" accept=".glb,.gltf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setCustomStudentUrl(URL.createObjectURL(f)); setShowMapMenu(false); } }} />
+
+          <div className="absolute inset-0 z-10">
+            <CartoonCity3D
+              phase={phase} activeTerminalIdx={activeIdx} completedIds={completedIds}
+              charHeightMeters={charHeightMeters} citySizeMeters={citySizeMeters}
+              customCityUrl={customCityUrl} customStudentUrl={customStudentUrl}
+              resetRoadSignal={resetRoadSignal} snapYawCmd={snapYawCmd}
+              onReachTerminal={() => setPhase("ARRIVAL")} onDistanceUpdate={setDistanceMeters}
+              onCompassUpdate={setCompass} onRadarUpdate={setRadarOffset} onLoadStatus={setLoadStatus}
+              joystickRef={joystickRef} sprintRef={sprintRef}
+            />
+          </div>
+          <div className="vignette-overlay"></div>
+
+          {/* CITY INTRO */}
+          {phase === "INTRO" && (
+            <div className="absolute inset-0 z-30 bg-[#050a14]/65 backdrop-blur-sm flex items-center justify-center p-6">
+              <div className="tactical-glass rounded-3xl max-w-lg w-full p-7 border-2 border-neonCyan/75 shadow-[0_0_60px_rgba(0,240,255,0.28)]">
+                <div className="flex items-center justify-between border-b border-cyan-500/25 pb-3">
+                  <div>
+                    <div className="text-[10px] font-mono text-neonCyan tracking-widest">CARTOON CITY // 10-TERMINAL CAMPAIGN</div>
+                    <h1 className="font-chakra font-bold text-2xl text-white uppercase tracking-wider mt-0.5">DIGITAL CITY RELAY</h1>
+                  </div>
+                  <span className="px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-mono text-[10px] font-bold">10 MISSIONS</span>
+                </div>
+                <p className="font-sans text-xs text-slate-200 leading-relaxed mt-3.5">
+                  Explore the 3D city and complete all <strong className="text-neonCyan">10 Cyber Literacy Terminals</strong>. Each cleared terminal is deleted from the map and the 3D guide arrow directs you immediately to the next station.
+                </p>
+                <div className="grid grid-cols-2 gap-1.5 my-3.5 text-[11px] font-mono text-cyan-100/90">
+                  {TERMINALS.map((t) => (
+                    <div key={t.id} className="p-1.5 px-2.5 rounded bg-black/50 border border-white/10 flex items-center gap-2">
+                      <span style={{ backgroundColor: t.color }} className="w-2 h-2 rounded-full"></span>
+                      <span className="truncate">{t.id}. {t.title}</span>
+                    </div>
+                  ))}
+                </div>
+                <button onClick={() => setPhase("WALKING")} className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-neonCyan text-black font-chakra font-bold text-sm tracking-wider uppercase shadow-[0_0_28px_rgba(0,240,255,0.6)] cursor-pointer flex items-center justify-between px-5">
+                  <span>ENTER DIGITAL CITY</span>
+                  <span className="text-[10px] font-mono bg-black/15 px-2 py-0.5 rounded">[SPACE / TAP]</span>
+                  <span>▸</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* WALKING HUD */}
+          {phase === "WALKING" && (
+            <>
+              <div className="absolute top-0 inset-x-0 z-20 pointer-events-none p-5 flex items-start justify-between">
+                <div style={{ borderLeftColor: curTerminal.color }} className="tactical-glass rounded-xl p-3 px-4 min-w-[260px] pointer-events-auto border-l-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-chakra font-bold text-white text-base tracking-wider">SWAPNIL</span>
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/80 border border-emerald-400/50 text-emerald-300">{completedIds.length}/10 CLEARED</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-slate-300 mt-0.5">CITY GRID // {xp} XP</div>
+                  <div className="grid grid-cols-10 gap-1 h-1.5 mt-2">
+                    {TERMINALS.map((t, idx) => <div key={t.id} style={{ backgroundColor: completedIds.includes(t.id) ? "#10B981" : idx === activeIdx ? t.color : "rgba(255,255,255,0.14)" }} className="h-full rounded-sm" />)}
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-center pointer-events-auto">
+                  <div className="tactical-glass px-5 py-1.5 rounded-full flex items-center gap-3 text-xs font-mono tracking-widest text-slate-300">
+                    <button onClick={() => setSnapYawCmd((p) => ({ id: p.id + 1, yaw: -Math.PI / 2 }))} className={`px-1 cursor-pointer ${compass.dir === "W" ? "text-white font-bold" : "opacity-55"}`}>W</button>
+                    <button onClick={() => setSnapYawCmd((p) => ({ id: p.id + 1, yaw: 0 }))} className={`px-1 cursor-pointer ${compass.dir === "N" ? "text-white font-bold" : "opacity-55"}`}>N</button>
+                    <span style={{ color: curTerminal.color, borderColor: curTerminal.color }} className="font-bold bg-black/70 px-3 py-0.5 rounded border">{compass.dir} • {compass.deg}°</span>
+                    <button onClick={() => setSnapYawCmd((p) => ({ id: p.id + 1, yaw: Math.PI / 2 }))} className={`px-1 cursor-pointer ${compass.dir === "E" ? "text-white font-bold" : "opacity-55"}`}>E</button>
+                    <button onClick={() => setSnapYawCmd((p) => ({ id: p.id + 1, yaw: Math.PI }))} className={`px-1 cursor-pointer ${compass.dir === "S" ? "text-white font-bold" : "opacity-55"}`}>S</button>
+                  </div>
+                  <div className="text-[9px] font-mono text-white drop-shadow mt-1 tracking-wider">NEXT: {curTerminal.zone.toUpperCase()}</div>
+                </div>
+
+                <button onClick={() => setShowMapMenu(true)} className="tactical-glass pointer-events-auto px-3.5 py-2 rounded-lg text-xs font-mono font-bold text-white hover:border-neonCyan cursor-pointer">MISSIONS &amp; SCALE ☰</button>
+              </div>
+
+              {redirectToast && <div style={{ borderColor: curTerminal.color }} className="toast-anim absolute top-24 left-1/2 z-30 px-4 py-2 rounded-xl bg-[#061120]/95 border-2 font-mono text-xs font-bold text-white shadow-2xl whitespace-nowrap">{redirectToast}</div>}
+              {loadStatus && <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1.5 rounded-full bg-black/80 border border-cyan-400/40 text-[10px] font-mono text-cyan-200 pointer-events-auto flex items-center gap-2"><span>{loadStatus}</span><button onClick={() => cityInputRef.current?.click()} className="px-2 py-0.5 rounded bg-neonCyan text-black font-bold cursor-pointer">LOAD city.glb</button></div>}
+
+              <div className="absolute inset-0 z-20 pointer-events-none p-5 flex flex-col justify-end">
+                <div className="w-full flex items-end justify-between">
+                  <div className="flex items-end gap-5 pointer-events-auto">
+                    <div className="relative w-24 h-24 mb-4 rounded-full tactical-glass border-2 border-white/30 flex items-center justify-center overflow-hidden">
+                      <div className="absolute inset-0 radar-sweep pointer-events-none"><div className="w-1/2 h-1/2 bg-gradient-to-br from-cyan-400/35 to-transparent origin-bottom-right rounded-tl-full"></div></div>
+                      <div className="relative z-10 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-b-[9px] border-b-white"></div>
+                      <div style={{ transform: `translate(${radarOffset.dx}px, ${radarOffset.dz}px)`, backgroundColor: curTerminal.color }} className="absolute z-10 w-3 h-3 rounded-full animate-pulse"></div>
+                      <div className="absolute top-1 text-[8px] font-mono font-bold text-cyan-300">{compass.dir}</div>
+                    </div>
+                    <div className="flex flex-col items-center">
+                      <div ref={padRef} onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); handleStickMove(e.clientX, e.clientY); }} onPointerMove={(e) => { if (joystickRef.current.active) handleStickMove(e.clientX, e.clientY); }} onPointerUp={handleStickEnd} onPointerCancel={handleStickEnd} className="relative w-36 h-36 rounded-full bg-tacticalDark border border-white/30 shadow-2xl flex items-center justify-center touch-none cursor-grab active:cursor-grabbing">
+                        <span className="absolute top-2 text-[10px] font-mono font-bold text-white/85">W</span>
+                        <span className="absolute bottom-2 text-[10px] font-mono font-bold text-white/55">S</span>
+                        <span className="absolute left-2.5 text-[10px] font-mono font-bold text-white/55">A</span>
+                        <span className="absolute right-2.5 text-[10px] font-mono font-bold text-white/55">D</span>
+                        <div ref={knobRef} style={{ backgroundColor: curTerminal.color, boxShadow: `0 0 18px ${curTerminal.color}` }} className="w-14 h-14 rounded-full border-2 border-white flex items-center justify-center pointer-events-none"><div className="w-4 h-4 rounded-full bg-white/90"></div></div>
+                      </div>
+                      <span className="mt-1 text-[9px] font-mono tracking-widest text-white">MOVE &amp; TURN [360°]</span>
+                    </div>
+                  </div>
+                  <button onClick={(e) => { e.currentTarget.blur(); setSprintLocked((s) => !s); }} style={{ borderColor: sprintLocked ? curTerminal.color : "rgba(255,255,255,0.4)" }} className="tactical-glass pointer-events-auto w-18 h-18 p-3.5 rounded-full flex flex-col items-center justify-center border-2 cursor-pointer">
+                    <span className="text-lg">⚡</span><span className="text-[9px] font-bold text-white">SPRINT</span><span style={{ color: curTerminal.color }} className="text-[7px] font-mono">{sprintLocked ? "ON" : "[SHIFT]"}</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* TERMINAL ARRIVAL INTRO SCREENS */}
+          {phase === "ARRIVAL" && curTerminal.id === 1 && <Game1IntroSplash onStart={launchCurrentTerminal} onBack={() => setPhase("WALKING")} />}
+          {phase === "ARRIVAL" && curTerminal.id === 2 && <Game2IntroSplash onStart={launchCurrentTerminal} onBack={() => setPhase("WALKING")} />}
+          {phase === "ARRIVAL" && curTerminal.id > 2 && (
+            <div className="absolute inset-0 z-30 bg-[#040914]/78 backdrop-blur-lg flex items-center justify-center p-6">
+              <div style={{ borderColor: curTerminal.color }} className="tactical-glass rounded-3xl max-w-md w-full p-8 border-2 text-center">
+                <div style={{ color: curTerminal.color }} className="font-mono text-xs uppercase mb-2">{curTerminal.code} • {curTerminal.zone}</div>
+                <h1 className="font-chakra font-bold text-3xl text-white uppercase">{curTerminal.title}</h1>
+                <p className="font-sans text-xs text-slate-200 mt-3 mb-6">{curTerminal.brief}</p>
+                <button onClick={launchCurrentTerminal} style={{ backgroundColor: curTerminal.color }} className="px-10 py-3 rounded-full text-black font-chakra font-black text-base uppercase cursor-pointer">▶ START</button>
+                <div className="mt-3"><button onClick={() => setPhase("WALKING")} className="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer">← STEP BACK TO CITY</button></div>
+              </div>
+            </div>
+          )}
+
+          {/* GAMEPLAY OVERLAY */}
+          {phase === "PLAYING" && (
+            <div className="absolute inset-0 z-40 arena-focus-backdrop p-4 flex flex-col gap-3">
+              {curTerminal.id > 2 && (
+                <div style={{ borderColor: curTerminal.color }} className="rounded-xl px-4 py-2.5 bg-[#08101c]/95 border-2 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <span style={{ backgroundColor: curTerminal.color }} className="px-2.5 py-1 rounded text-black font-mono text-xs font-black">{curTerminal.code}</span>
+                    <h2 className="font-chakra font-bold text-white text-lg uppercase">{curTerminal.title}</h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="px-3 py-1 rounded bg-black border border-white/25 font-mono font-bold text-white">{fmtTime(timerVal)}</div>
+                    <button onClick={() => setPhase("WALKING")} className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-mono text-white cursor-pointer">EXIT [ESC]</button>
+                  </div>
+                </div>
+              )}
+              {penaltyFlash && (
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-4 py-1.5 rounded-full bg-rose-600 text-white font-mono text-xs font-black shadow-2xl animate-bounce">
+                  {penaltyFlash}
+                </div>
+              )}
+              <div className="flex-1 min-h-0 relative">
+                {(curTerminal.id === 1 || curTerminal.id === 2) && (
+                  <button onClick={() => setPhase("WALKING")} className="absolute bottom-3 right-3 z-50 px-3 py-1 rounded-lg bg-black/70 border border-white/20 text-[10px] font-mono text-slate-300 hover:text-white cursor-pointer">EXIT [ESC]</button>
+                )}
+                {renderActiveMiniGame()}
+              </div>
+            </div>
+          )}
+
+          {/* TASK COMPLETE DEBRIEF */}
+          {debrief && (
+            <div className="absolute inset-0 z-50 bg-[#03060c]/88 backdrop-blur-lg flex items-center justify-center p-6">
+              <div style={{ borderColor: curTerminal.color }} className="tactical-glass rounded-2xl max-w-md w-full p-6 border-2 text-center shadow-2xl">
+                <div className="text-xs font-mono text-emerald-400 font-bold uppercase">MISSION CLEARED // TERMINAL DELETED // +{debrief.earned} XP</div>
+                <h2 className="font-chakra font-bold text-2xl text-white mt-1">{curTerminal.title}</h2>
+                <div style={{ color: curTerminal.color }} className="text-5xl font-chakra font-bold my-3">{debrief.scorePct}%</div>
+                <p className="font-sans text-xs text-slate-200 leading-relaxed mb-5">{debrief.summary}</p>
+                <button onClick={proceedToNextTerminal} style={{ backgroundColor: curTerminal.color }} className="w-full py-3 rounded-xl text-black font-chakra font-bold text-sm uppercase cursor-pointer shadow-lg">
+                  {nextPendingIdx !== -1 ? `MOVE TO NEXT: ${TERMINALS[nextPendingIdx].code} (${TERMINALS[nextPendingIdx].title}) ▸` : "COMPLETE CITY CAMPAIGN 🏆"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ALL 10 CLEARED */}
+          {phase === "COMPLETE_ALL" && (
+            <div className="absolute inset-0 z-50 bg-[#040812]/90 backdrop-blur-xl flex items-center justify-center p-6">
+              <div className="tactical-glass rounded-3xl max-w-md w-full p-8 border-2 border-emerald-400 text-center">
+                <div className="text-4xl mb-2">🏆</div>
+                <h1 className="font-chakra font-bold text-3xl text-white uppercase">DIGITAL CITY SECURED!</h1>
+                <div className="text-3xl font-mono font-bold text-emerald-400 my-4">{xp} TOTAL XP</div>
+                <button onClick={() => window.location.reload()} className="w-full py-3 rounded-xl bg-emerald-400 text-black font-bold text-sm uppercase cursor-pointer">RESTART CAMPAIGN</button>
+              </div>
+            </div>
+          )}
+
+          {/* MISSIONS & SCALE DRAWER */}
+          {showMapMenu && (
+            <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-6">
+              <div className="tactical-glass rounded-2xl max-w-2xl w-full p-5 border border-white/25">
+                <div className="flex justify-between items-center border-b border-white/15 pb-3 mb-3">
+                  <span className="font-chakra font-bold text-lg text-white">CARTOON CITY // MISSIONS, SCALE &amp; ASSETS</span>
+                  <button onClick={() => setShowMapMenu(false)} className="px-3 py-1 rounded bg-white/10 text-xs font-mono text-white cursor-pointer">CLOSE</button>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-3">
+                  <button onClick={() => cityInputRef.current?.click()} className="px-3 py-1.5 rounded-lg bg-neonCyan text-black font-mono text-xs font-bold cursor-pointer">📂 LOAD city.glb</button>
+                  <button onClick={() => studentInputRef.current?.click()} className="px-3 py-1.5 rounded-lg bg-white/10 border border-white/25 text-white font-mono text-xs cursor-pointer">📂 LOAD student.glb</button>
+                  <button onClick={() => { setResetRoadSignal((r) => r + 1); setShowMapMenu(false); }} className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono text-xs cursor-pointer ml-auto">↺ RESET PLAYER TO ROAD</button>
+                </div>
+                <div className="grid grid-cols-2 gap-4 mb-3.5 p-3 rounded-xl bg-black/55 border border-cyan-400/30">
+                  <div>
+                    <div className="flex justify-between text-[11px] font-mono text-cyan-200 mb-1"><span>CHARACTER HEIGHT</span><span className="font-bold">{charHeightMeters.toFixed(2)}m</span></div>
+                    <input type="range" min="0.8" max="3.2" step="0.05" value={charHeightMeters} onChange={(e) => setCharHeightMeters(parseFloat(e.target.value))} className="w-full accent-cyan-400 cursor-pointer" />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] font-mono text-cyan-200 mb-1"><span>CITY BLOCK SCALE</span><span className="font-bold">{citySizeMeters}m</span></div>
+                    <input type="range" min="36" max="120" step="2" value={citySizeMeters} onChange={(e) => setCitySizeMeters(parseFloat(e.target.value))} className="w-full accent-cyan-400 cursor-pointer" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                  {TERMINALS.map((t, idx) => {
+                    const done = completedIds.includes(t.id), isAct = idx === activeIdx;
+                    return (
+                      <button key={t.id} disabled={done} onClick={() => { setActiveIdx(idx); setShowMapMenu(false); setPhase("WALKING"); }} style={{ borderColor: isAct ? t.color : done ? "#10B981" : "rgba(255,255,255,0.15)" }} className={`p-2.5 rounded-xl bg-black/60 border text-left flex justify-between items-center ${done ? "opacity-45 cursor-not-allowed line-through" : "hover:bg-white/5 cursor-pointer"}`}>
+                        <div><div style={{ color: t.color }} className="text-[10px] font-mono font-bold">{t.code} • {t.zone}</div><div className="text-xs font-bold text-white">{t.title}</div></div>
+                        <span className="text-[10px] font-mono">{done ? "DELETED ✓" : isAct ? "ACTIVE" : "JUMP ▸"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<DigitalCityApp />);
+  </script>
+</body>
+</html>
