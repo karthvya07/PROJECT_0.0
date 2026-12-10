@@ -1,4 +1,4 @@
-# PROJECT_0.0 — Digital Literacy Games
+# Speculix — Digital Literacy Games
 
 A collaborative project to develop interactive educational games that promote digital literacy, critical thinking and problem-solving.
 
